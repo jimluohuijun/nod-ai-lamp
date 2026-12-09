@@ -1,0 +1,6 @@
+.venv/
+.DS_Store
+__pycache__/
+效果图/logs_*.txt
+效果图/run.sh
+cad/

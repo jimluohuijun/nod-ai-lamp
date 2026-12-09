@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nod 点点 · 结构拆解</title>
+<meta name="claude:search" content="AI 儿童学习台灯 Nod 点点的交互式 3D 结构拆解图。可以自由旋转、缩放，切换姿态，拖动滑杆把外壳炸开，剖切看内部，查看舵机、轴承、ESP32 主板、摄像头、屏幕、电源、喇叭、LED 灯板和走线的安装位置。点任意零件显示规格和安装方式，类似工业设计的爆炸图和装配说明。">
+<style>
+/* VOICE: 工程评审台，安静、精确，像产品团队内部的结构评审
+   IDEA: 可以拆开的工业设计爆炸图 + 零件卡片
+   PICTURE: 台灯的真实结构 3D 模型，占满舞台，可旋转、炸开、剖切
+   COLOUR and TYPE: 浅灰工作台、近黑字、一抹琥珀色强调；系统无衬线字体
+   LAYOUT: 左侧 3D 舞台，右侧控制栏 + 零件卡片；窄屏上下堆叠 */
+:root{color-scheme:light dark;--bg:light-dark(#F3F3F5,#121214);--card:light-dark(#FFFFFF,#1C1C1F);--ink:light-dark(#1D1D1F,#F2F2F4);--mute:light-dark(#5E5E64,#A3A3AA);--line:light-dark(#E2E2E7,#2E2E33);--stage:light-dark(#E8E9EC,#18181B);--acc:light-dark(#A35A00,#F2B24A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.top{padding:18px max(3vw,14px) 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0;letter-spacing:-.01em}
+.top p{margin:0;color:var(--mute);font-size:14px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:0 max(3vw,14px) 18px;height:calc(100vh - 70px);min-height:560px}
+.fig{position:relative;background:var(--stage);border-radius:20px;overflow:hidden;touch-action:none;cursor:grab}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.views{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute);pointer-events:none}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
+.side{display:flex;flex-direction:column;gap:12px;overflow:auto;padding-bottom:4px}
+.box{background:var(--card);border-radius:16px;padding:14px 14px 12px}
+.box h2{font-size:14px;margin:0 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit}
+.chip{min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:13px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.views .chip{min-height:34px;background:color-mix(in srgb,var(--card) 85%,transparent)}.views .chip.on{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:4.6em minmax(0,1fr) 3.2em;align-items:center;gap:8px;font-size:13px;min-height:34px}
+.row output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.tg{display:flex;align-items:center;gap:8px;font-size:13px;min-height:34px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--acc)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:2px}
+#card h3{margin:0 0 4px;font-size:16px}
+#card .sub{color:var(--mute);font-size:13px;margin:0 0 8px}
+#card dl{margin:0;display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 8px;font-size:13px}
+#card dt{color:var(--mute)}#card dd{margin:0}
+.list{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+.list .g{font-size:12px;color:var(--mute);margin:8px 0 2px}
+.list button{text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:8px;font-size:13px;cursor:pointer;min-height:32px}
+.list button:hover,.list button.on{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
+.note{font-size:12px;color:var(--mute);margin:6px 0 0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:62vh;min-height:380px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Nod 点点 · 结构拆解</h1>
+  <p>v1 结构：14 个打印件 + 舵机、轴承、ESP32、摄像头、屏幕、电源、喇叭和走线。点任意零件看规格和安装方式。</p>
+</div>
+<div class="main">
+  <div class="fig" id="fig" aria-label="台灯 3D 结构，可拖动旋转">
+    <div id="status">正在加载模型…</div>
+    <div class="views" id="views">
+      <button class="chip on" data-v="three">3/4</button>
+      <button class="chip" data-v="front">正面</button>
+      <button class="chip" data-v="side">侧面</button>
+      <button class="chip" data-v="top">俯视</button>
+      <button class="chip" data-v="back">背面</button>
+    </div>
+    <div class="hint">拖动旋转 · 滚轮或双指缩放 · 右键拖动平移 · 点击零件查看</div>
+  </div>
+  <div class="side">
+    <div class="box" id="card">
+      <h3>点一个零件</h3>
+      <p class="sub">在 3D 图里点击，或从下面的零件清单里选。</p>
+    </div>
+    <div class="box">
+      <h2>拆解与剖切</h2>
+      <div class="row"><label for="exp">炸开</label><input id="exp" type="range" min="0" max="100" value="0"><output id="o-exp">0%</output></div>
+      <label class="tg"><input type="checkbox" id="clip">剖切（沿中线切开看内部）</label>
+      <div class="row"><label for="cx">剖切位置</label><input id="cx" type="range" min="-60" max="60" value="0"><output id="o-cx">0</output></div>
+      <label class="tg"><input type="checkbox" id="xray">外壳半透明</label>
+    </div>
+    <div class="box">
+      <h2>显示</h2>
+      <label class="tg"><input type="checkbox" id="l-P" checked><span class="sw" style="background:#e9e9ec;border:1px solid #bbb"></span>打印件</label>
+      <label class="tg"><input type="checkbox" id="l-S" checked><span class="sw" style="background:#23305a"></span>舵机、轴承、舵盘</label>
+      <label class="tg"><input type="checkbox" id="l-E" checked><span class="sw" style="background:#1a6b3d"></span>电子件、灯光、电源</label>
+      <label class="tg"><input type="checkbox" id="lamp" checked>开灯（阅读光 + 眼睛屏）</label>
+      <label class="tg"><input type="checkbox" id="l-W" checked><span class="sw" style="background:#8e8e93"></span>线束</label>
+    </div>
+    <div class="box">
+      <h2>姿态</h2>
+      <div class="chips" id="poses">
+        <button class="chip on" data-p="listen">倾听</button><button class="chip" data-p="homework">讲题</button>
+        <button class="chip" data-p="stretch">伸展</button><button class="chip" data-p="sleep">睡觉</button><button class="chip" data-p="zero">全直</button>
+      </div>
+      <details style="margin-top:8px"><summary>单独调关节</summary><div id="joints"></div></details>
+    </div>
+    <div class="box">
+      <h2>零件清单</h2>
+      <div class="list" id="list"></div>
+      <p class="note">尺寸、价格均为 ⚠️ 估算，元器件到货后实测再改 CAD 参数。</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const D = Math.PI / 180;
+const INFO = {
+  P_base_bottom: ['底壳', '打印件 · PETG', '装 DC 插座、6.8V 降压模块、电源分配板、朝下的喇叭和 4 块配重；中心是 J1 舵盘座，四周 72 条格栅槽出声。', '底面朝下打印；底部 4 个凹位贴硅胶脚垫。'],
+  P_base_lid: ['底座盖板', '打印件 · PETG', '压住 61815 轴承外圈，中心开孔让转台套筒穿过。', '4 颗 M3 锁进底壳的热熔螺母。'],
+  P_turntable_L: ['转台 · 左半', '打印件 · PETG', '内装 J1（输出轴朝下）和 J2 舵机舱，6805 轴承座在这一半。', '左右半壳 6 颗 M3 合壳；套筒压进 61815 内圈；背面横穿 M3 做拉簧下挂点。'],
+  P_turntable_R: ['转台 · 右半', '打印件 · PETG', 'J2 舵机的法兰锁在这一半。', '同左半。'],
+  P_lower_arm_L: ['下臂 · 左半', '打印件 · PETG', '下端短轴插进 J2 轴承，上端是 J3 舵机舱和 6805 轴承座；内部有过线槽。', '10 颗 M3 合壳，切面朝下斜放在打印平台上。'],
+  P_lower_arm_R: ['下臂 · 右半', '打印件 · PETG', '下端侧板锁在 J2 舵盘上；J3 舵机法兰锁在这一半。', '距 J2 轴 75mm 处横穿 M3 挂平衡拉簧。'],
+  P_upper_arm_L: ['上臂 · 左半', '打印件 · PETG', '下端短轴插进 J3 轴承，上端是 J4（MG90S）舱和 6803 轴承座。', '10 颗 M3 合壳。'],
+  P_upper_arm_R: ['上臂 · 右半', '打印件 · PETG', '下端侧板锁在 J3 舵盘上。', '同左半。'],
+  P_neck_L: ['颈部 · 左半', '打印件 · PETG', '夹住 J4 舵机舱，向后伸出窄梁到颈部块；颈部块里装 J5（歪头）舵机。', '3 颗 M3 合壳；线束在梁和颈部块里走，从灯头背面进线孔进去。'],
+  P_neck_R: ['颈部 · 右半', '打印件 · PETG', '侧板锁在 J4 舵盘上。', '同左半。'],
+  P_head_shell: ['灯头外壳', '打印件 · PETG', '正面嵌茶色亚克力，内侧有屏幕安装柱和摄像头定位框；背面有 J5 舵盘槽、进线孔和 4 根安装板支柱；顶部有触摸沉台、光照和麦克风小孔。', '顶面朝下打印（开口朝上）；从底部开口装入电子件。'],
+  P_head_bottom: ['灯头底板', '打印件 · PETG', 'LED 出光窗口，扩散板沉台，4 根铝基板压柱。', '4 颗 M3 锁在外壳底部的热熔螺母上。'],
+  P_head_tray: ['电子安装板', '打印件 · PETG', '竖直立在屏幕和背面之间：ESP32-S3、PCA9685、MOS 驱动用 M2 铜柱，5V 降压和功放用定位框加 VHB 双面胶。', '4 颗 M3 锁在灯头背面的支柱上；中间有过线槽和扎带孔。'],
+  P_cam2_holder: ['俯拍摄像头支架', '打印件 · PETG', '托住 ESP32-CAM，让摄像头朝下穿过铝基板中心的 Ø10 孔。', '2 颗 M2 锁在 LED 铝基板背面（铝板上要钻孔）。'],
+  C_servo_j1: ['J1 底座旋转舵机', 'DS3218 · 270° 版 · 约 ¥40–55', '装在转台里、输出轴朝下，舵盘固定在底座中心座上：舵机转动时带着整个转台和手臂一起转。', '法兰从下往上顶住转台安装板，4 颗自攻螺丝；软件限位 ±135°，线不用滑环。'],
+  C_servo_j2: ['J2 肩舵机', 'DS3218 · 180° · 约 ¥40–55', '负载最大的关节：手臂水平伸出时约需 13 kg·cm，必须配平衡拉簧。', '放进转台顶部的舵机舱，输出轴朝 +X；对侧是 6805 轴承。'],
+  C_servo_j3: ['J3 肘舵机', 'DS3218 · 180° · 约 ¥40–55', '约需 4–5 kg·cm；可用折叠角度约 40°–120°。', '装在下臂上端的舱里。'],
+  C_servo_j4: ['J4 灯头俯仰舵机', 'MG90S 金属齿 · 约 ¥8–12', '灯头吊在 J4 轴正下方（吊钟式），平视时几乎不受力。', '装在上臂末端的小舱里，对侧是 6803 轴承。'],
+  C_servo_j5: ['J5 歪头舵机', 'MG90S 金属齿 · 约 ¥8–12', '输出轴朝前，带动灯头左右歪 ±30°。', '装在颈部块里；双臂舵盘嵌在灯头背面的沉槽里，2 颗 M2 从里面锁。'],
+  C_bearing_61815: ['J1 转台轴承', '61815-2RS 薄壁轴承 75×95×10 · 约 ¥25–40', '承受转台和手臂的重量，J1 舵机只负责转。', '外圈坐在底壳轴承座里，盖板压住；转台套筒压进内圈。'],
+  C_bearing_j2: ['J2 轴承', '6805-2RS 25×37×7', '和舵机一起两侧支撑手臂，舵机轴不受弯矩；线从轴承中心穿过。', '压进舵机舱 -X 端的轴承座，挡肩只压外圈。'],
+  C_bearing_j3: ['J3 轴承', '6805-2RS 25×37×7', '同 J2。', '同 J2。'],
+  C_bearing_j4: ['J4 轴承', '6803-2RS 17×26×5', '同上，小一号。', '压进上臂末端小舱。'],
+  C_horn_j1: ['J1 舵盘', '25T 金属圆舵盘', '固定在底座中心座上，不转；舵机反过来带动转台。', '4 颗 M3 锁在中心座的腰形槽里（兼容不同孔距）。'],
+  C_horn_j2: ['J2 舵盘', '25T 金属圆舵盘', '连接 J2 输出轴和下臂右侧板。', '4 颗 M3 穿过侧板上的腰形槽。'],
+  C_horn_j3: ['J3 舵盘', '25T 金属圆舵盘', '连接 J3 输出轴和上臂右侧板。', '同上。'],
+  C_horn_j4: ['J4 舵盘', 'MG90S 双臂舵盘', '连接 J4 输出轴和颈部右侧板。', 'M2 螺丝。'],
+  C_horn_j5: ['J5 舵盘', 'MG90S 双臂舵盘（32×6）', '嵌在灯头背面沉槽里。', '2 颗 M2 从灯头内部锁。'],
+  C_dc_jack: ['DC 电源插座', 'DC-099 · 5.5×2.1 · 12V 5A 输入', '整机唯一的电源入口，在底座背面。', '螺母锁在底壳背面 Ø11 孔上。'],
+  C_buck_6v8: ['6.8V 降压模块', '12V→6.8V · ≥8A（⚠️约 50×28mm，按实物改孔位）', '给 J1、J2、J3 三个大舵机供电。', '2 颗 M3 锁在底壳左侧安装柱上；输出线沿转台中心往上走。'],
+  C_power_board: ['电源分配板', '保险丝 + 接线端子', '12V 进来先过保险丝，再分到 6.8V 降压和送往灯头的 12V 总线。', '锁在底壳右侧安装柱上。'],
+  C_fuse: ['保险丝', '汽车插片保险丝 5A', '短路保护。', '插在电源分配板上。'],
+  C_terminals: ['接线端子', '螺丝接线端子', '电源线连接，免焊接。', '在电源分配板上。'],
+  C_speaker: ['喇叭', 'Ø40mm · 4Ω 3W', '朝下发声，声音从底板小孔和侧壁格栅出来；离麦克风远，回声小。', '坐在底壳的喇叭座里，可点几滴热熔胶固定。'],
+  C_weight: ['配重块', '钢或铅 · 4 块共约 400–550g', '压低重心，手臂伸出时台灯不会倾倒。', '塞进底壳外圈的环形腔，用热熔胶固定。'],
+  C_acrylic: ['茶色亚克力面板', '3mm · 112×62 · R18 圆角 · 透光 15–20%', '黑玻璃“脸”：屏幕黑底被遮住，只看到发光的眼睛。', '嵌进外壳正面的沉台，边缘点胶；下方要激光切一个 Ø6 摄像头孔。'],
+  C_display: ['眼睛屏', '2.4 寸 IPS ST7789 320×240 SPI · 约 ¥18–25', '显示眼睛表情（倾听、开心、好奇、专注、睡觉…）。', '玻璃面贴着亚克力背面，PCB 用 4 颗 M2 锁在外壳安装柱上（孔距 ⚠️实测）。'],
+  C_cam_front: ['正面摄像头', 'OV3660 广角模组（随 ESP32-S3 板，FPC 排线）', '看人：人脸跟随、坐姿和专注提醒、对话时看画面。', '卡进外壳正面的定位框，透过亚克力上的 Ø6 孔拍摄；FPC 接到主板。'],
+  C_esp32s3: ['主控 ESP32-S3', 'N16R8 摄像头开发板 · 约 ¥45–70', '整机的大脑：语音、联网、正面摄像头、眼睛屏、麦克风、功放，并通过 PCA9685 控制 5 个舵机。', '4 颗 M2 锁在安装板铜柱上（孔距 ⚠️按实物）；USB-C 朝侧面方便烧录。'],
+  C_pca9685: ['舵机驱动板', 'PCA9685 16 路 · 约 ¥12–20', '把主控的 I2C 指令变成 5 路舵机 PWM 信号。', '4 颗 M2 锁在安装板上；舵机信号线从这里出发经手臂往下走。'],
+  C_mos: ['LED 驱动', '双路 MOS 管模块', '主控输出 20kHz 以上的 PWM，分别控制暖光和冷光两路 COB，不频闪。', '2 颗 M2 锁在安装板上。'],
+  C_buck_5v: ['5V 降压', 'MP1584 · 12V→5V 3A', '给主控、屏幕、功放和两个 MG90S 供电。', 'VHB 双面胶贴在安装板定位框里。'],
+  C_amp: ['功放', 'MAX98357A I2S', '把主控的数字音频放大，推动底座的喇叭（喇叭线随线束下到底座）。', 'VHB 双面胶贴在定位框里。'],
+  C_mic: ['麦克风', 'INMP441 I2S', '拾音，在灯头顶部前沿，对着 3 个 Ø1.2 小孔。', '贴在顶部内壁，点胶固定。'],
+  C_bh1750: ['光照传感器', 'BH1750（GY-302）', '测环境亮度，自动调灯光。', '贴在顶部内壁，对着 Ø3.2 透光孔。'],
+  C_ttp223: ['触摸芯片', 'TTP223 + 顶部铜箔', '摸头唤醒 / 暂停。', '贴在顶部内壁；外面的银色圆片沉台下面贴铜箔做感应电极。'],
+  C_touch_copper: ['触摸电极', '铜箔 Ø39', '隔着 0.8mm 外壳感应手指。', '贴在顶部圆形沉台里，上面可贴银色贴纸。'],
+  C_led_plate: ['LED 铝基板', '铝板 100×58×1.5（中心钻 Ø10 孔）', '散热，同时托住两路 COB 灯带。', '压在扩散板上，4 根压柱 + M2 螺丝和垫片压住边缘。'],
+  C_cob: ['双色温 COB 灯带', '12V · 2700K 暖光 + 6500K 冷光 · Ra≥90', '阅读光，暖冷混合调色温；暖光、冷光各 2 条交错排列，混光更均匀。', '背胶贴在铝基板下表面。'],
+  C_diffuser: ['扩散板', '2mm 乳白 PC · 104×62 · R8', '把 COB 的点光变成均匀的面光，不刺眼；中心开孔给俯拍摄像头。', '放进灯头底板的沉台。'],
+  C_esp32cam: ['俯拍摄像头', 'ESP32-CAM（OV2640）· 约 ¥25–35', '专门往下拍书本：讲题、批改、指读。通过 Wi-Fi 把照片给主控，不占主控引脚。', '放在俯拍支架里，摄像头朝下穿过铝板和扩散板的孔。'],
+  W_bundle: ['主线束', '12V、GND、舵机信号、喇叭线 · 硅胶线', '从底座经转台、每个关节的轴承中心一路走到灯头；上臂到灯头段用 7 芯扁平线。', '每个关节留 20–30mm 余量，线只扭转、不来回折弯。'],
+  W_pwr12: ['12V 电源线', '22AWG 红黑硅胶线', 'DC 插座 → 保险丝 → 6.8V 降压 / 12V 总线。', '在底壳内走线，扎带固定。'],
+  W_pwr_up: ['上行电源', '12V + 6.8V', '从底座中心穿过转台往上送。', '在 61815 轴承中心留一段余量环，允许转台 ±135° 转动。'],
+  W_spk: ['喇叭线', '功放在灯头，喇叭在底座', '随主线束上下贯通。', '—'],
+  W_servo: ['舵机线', '各舵机自带线', '就近并入主线束。', '—'],
+  W_display: ['屏幕排线', 'SPI 4 线 + 电源', '主控 → 屏幕。', '—'],
+  W_fpc: ['摄像头 FPC', '24P 排线', '主控 → 正面摄像头。', '注意排线不要折死角。'],
+  W_led: ['LED 电源线', '12V 两路', 'MOS 驱动 → COB 灯带。', '—'],
+  W_cam2: ['俯拍摄像头供电', '5V + GND', '5V 降压 → ESP32-CAM。', '—'],
+  W_sensors: ['传感器线', 'I2C + I2S', '主控 → 麦克风、光照、触摸。', '—']
+};
+const ALIAS = {C_fuse: 'C_fuse', C_terminals: 'C_terminals'};
+const infoKey = n => { if (!n) return null; let best = null; for (const k in INFO) if (n.startsWith(k) && (!best || k.length > best.length)) best = k; return best; };
+const layerOf = n => n.startsWith('P_') ? 'P' : n.startsWith('W_') ? 'W' : /^C_(servo|bearing|horn)/.test(n) ? 'S' : 'E';
+
+const EXP = (n) => {
+  if (/^P_.*_L$/.test(n)) return [-48, 0, 0];
+  if (/^P_.*_R$/.test(n)) return [48, 0, 0];
+  if (/^C_bearing_j/.test(n)) return [-30, 0, 0];
+  if (/^C_horn_j[234]/.test(n)) return [30, 0, 0];
+  const M = {P_base_lid: [0, 0, 70], C_bearing_61815: [0, 0, 45], C_horn_j1: [0, 0, 22],
+    P_head_shell: [0, 0, -70], C_mic: [0, 0, -62], C_bh1750: [0, 0, -62], C_ttp223: [0, 0, -62], C_touch_copper: [0, 0, -78],
+    P_head_bottom: [0, 0, 64], C_diffuser: [0, 0, 50], C_cob: [0, 0, 38], C_led_plate: [0, 0, 28], P_cam2_holder: [0, 0, 16], C_esp32cam: [0, 0, 4],
+    C_acrylic: [0, -70, 0], C_display: [0, -48, 0], C_cam_front: [0, -58, 0],
+    P_head_tray: [0, 14, 0], C_esp32s3: [0, -14, 0], C_pca9685: [0, -14, 0], C_mos: [0, -14, 0], C_buck_5v: [0, -14, 0], C_amp: [0, -14, 0],
+    C_horn_j5: [0, 22, 0], C_weight: [0, 0, 18], C_buck_6v8: [0, 0, 12], C_power_board: [0, 0, 12], C_fuse: [0, 0, 12], C_terminals: [0, 0, 12], C_speaker: [0, 0, -8]};
+  const k = Object.keys(M).filter(k => n.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+  return k ? M[k] : [0, 0, 0];
+};
+const JOINTS = [['j1', '底座', -135, 135], ['j2', '肩', -60, 60], ['j3', '肘', -125, 0], ['j4', '腕', -150, -50], ['j5', '歪头', -30, 30]];
+const POSE = {listen: {j1: 0, j2: 15, j3: -105, j4: -100, j5: 0}, homework: {j1: 0, j2: -25, j3: -75, j4: -95, j5: 0},
+  stretch: {j1: 0, j2: 0, j3: -60, j4: -95, j5: 0}, sleep: {j1: 0, j2: 30, j3: -120, j4: -120, j5: 0}, zero: {j1: 0, j2: 0, j3: 0, j4: -90, j5: 0}};
+const T = {...POSE.listen}, P = {...T};
+$('#joints').innerHTML = JOINTS.map(([k, n, a, b]) => `<div class="row"><label for="${k}">${n}</label><input id="${k}" type="range" min="${a}" max="${b}" value="${T[k]}"><output id="o-${k}">${T[k]}°</output></div>`).join('');
+const syncUI = () => { for (const [k] of JOINTS) { $('#' + k).value = T[k]; $('#o-' + k).textContent = Math.round(T[k]) + '°'; } };
+
+const fig = $('#fig'), status = $('#status');
+const R = new THREE.WebGLRenderer({antialias: true, alpha: true});
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = THREE.sRGBEncoding; R.localClippingEnabled = true;
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.physicallyCorrectLights = false;
+fig.prepend(R.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, 1, 5, 6000);
+if (THREE.RoomEnvironment) { const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture; }
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a85, scene.environment ? 0.25 : 0.85));
+const d1 = new THREE.DirectionalLight(0xfff6ec, 0.9); d1.position.set(-350, 800, 450); d1.castShadow = true;
+d1.shadow.mapSize.set(2048, 2048); d1.shadow.bias = -0.0004; d1.shadow.normalBias = 0.6; d1.shadow.radius = 4;
+Object.assign(d1.shadow.camera, {left: -420, right: 420, top: 420, bottom: -420, near: 100, far: 2200}); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0xe8f0ff, 0.25); d2.position.set(500, 300, -400); scene.add(d2);
+const world = new THREE.Group(); world.rotation.x = -Math.PI / 2; scene.add(world);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(900, 64), new THREE.ShadowMaterial({opacity: 0.16})); floor.receiveShadow = true;
+floor.rotation.x = -Math.PI / 2; floor.position.y = -0.5; scene.add(floor);
+const G = {base: new THREE.Group(), turntable: new THREE.Group(), lower: new THREE.Group(), upper: new THREE.Group(), neck: new THREE.Group(), headPivot: new THREE.Group(), head: new THREE.Group()};
+world.add(G.base); G.base.add(G.turntable); G.turntable.add(G.lower); G.lower.add(G.upper); G.upper.add(G.neck); G.neck.add(G.headPivot); G.headPivot.add(G.head);
+const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);
+const items = [];   // {name, obj, frame, base:[x,y,z], key, layer}
+const mats = new Set();
+let meta = null;
+
+// 真实材质：按零件名分配（PETG 缎面、阳极铝、轴承钢、茶色亚克力、乳白 PC、PCB 阻焊、发光 COB）
+const MAT = [
+  [/^P_head_tray|^P_cam2_holder/, {color: 0x8db9d6, roughness: 0.5, clearcoat: 0.1}],
+  [/^P_.*_R$/, {color: 0xe9eaea, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.6}],
+  [/^P_/, {color: 0xf3f3f1, roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.6}],
+  [/_label$/, {color: 0xd8d8dc, roughness: 0.5}], [/_spline$/, {color: 0xc9cbd0, metalness: 1, roughness: 0.25}], [/_cable_stub$/, {color: 0x111111, roughness: 0.5}],
+  [/^C_servo/, {color: 0x1e2536, roughness: 0.45, clearcoat: 0.2}],
+  [/^C_bearing/, {color: 0xb8bbc0, metalness: 1, roughness: 0.16}], [/^C_horn/, {color: 0xc9cbd0, metalness: 1, roughness: 0.3}],
+  [/^C_dc_jack|^C_weight/, {color: 0x5a5c60, metalness: 1, roughness: 0.38}],
+  [/^C_acrylic/, {color: 0x3b2a1c, roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.55, depthWrite: false}],
+  [/^C_diffuser/, {color: 0xffffff, roughness: 0.7, transparent: true, opacity: 0.7, depthWrite: false, emissive: 0x000000}],
+  [/^C_display_panel/, {color: 0x050507, roughness: 0.06, clearcoat: 1}],
+  [/_lens$/, {color: 0x06070c, roughness: 0.03, clearcoat: 1}],
+  [/_module$|_usb$/, {color: 0xd0d1d4, metalness: 1, roughness: 0.22}],
+  [/^C_led_plate/, {color: 0xd6d8dc, metalness: 1, roughness: 0.35}], [/^C_touch_copper/, {color: 0xdcdde0, metalness: 1, roughness: 0.22}],
+  [/^C_cob_warm/, {color: 0xffd27a, roughness: 0.5, emissive: 0xffc46b, emissiveIntensity: 0}], [/^C_cob_cold/, {color: 0xf3f6ff, roughness: 0.5, emissive: 0xeaf0ff, emissiveIntensity: 0}],
+  [/^C_fuse/, {color: 0xd32a1e, roughness: 0.25, clearcoat: 1}], [/^C_speaker/, {color: 0x26262a, roughness: 0.65}],
+];
+const physMat = (name, src) => {
+  const rule = MAT.find(([re]) => re.test(name));
+  if (rule) { const m = new THREE.MeshPhysicalMaterial(rule[1]); m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); m.userData.lit = /cob/.test(name); return m; }
+  const m = new THREE.MeshPhysicalMaterial({color: src.color.clone(), roughness: 0.4, clearcoat: /pcb|esp|pca|mos|buck|amp|mic|bh1750|ttp|power/i.test(name) ? 0.6 : 0.1, clearcoatRoughness: 0.3});
+  return m;
+};
+const reg = (obj, name, frame) => {
+  const key = infoKey(name); const it = {name, obj, frame, base: obj.position.clone(), key, layer: layerOf(name), exp: EXP(name)};
+  items.push(it);
+  obj.traverse(o => { if (o.isMesh) { o.userData.item = it;
+    const m = physMat(name, o.material); m.side = THREE.DoubleSide; m.clippingPlanes = [];
+    o.castShadow = !/C_acrylic|C_diffuser/.test(name); o.receiveShadow = true;
+    m.userData.baseOpacity = m.opacity; m.userData.baseTransparent = m.transparent;
+    o.material = m; mats.add(m); } });
+};
+
+const loadAll = async () => {
+  meta = await (await fetch('m/meta.json')).json();
+  const loader = new THREE.GLTFLoader();
+  const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'];
+  let done = 0;
+  const fetchGlb = async fr => { const j = await (await fetch('m/' + fr + '.glb.json')).json(); const bin = atob(j.glb); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+  await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
+    const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
+    const holder = fr === 'head' ? G.head : G[fr];
+    for (const child of [...root.children]) { holder.add(child); reg(child, child.name, fr); }
+    done++; status.textContent = `正在加载模型… ${done}/6`; res();
+  }, rej)))));
+  for (const [fr, list] of Object.entries(meta.wires)) {
+    for (const w of list) {
+      const pts = w.p.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+      const geo = new THREE.TubeGeometry(curve, Math.max(24, pts.length * 14), w.r, 10, false);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: w.c, roughness: 0.6}));
+      const grp = new THREE.Group(); grp.add(mesh); grp.name = 'W_' + w.k;
+      (fr === 'head' ? G.head : G[fr]).add(grp); reg(grp, grp.name, fr);
+    }
+  }
+  G.head.position.set(0, -meta.head_yback, -meta.head_zc);
+  setupLamp();
+  status.textContent = ''; buildList(); applyPose(); applyLayers(); window.__ready = true;
+};
+
+const applyPose = () => {
+  if (!meta) return;
+  const e = +$('#exp').value / 100;
+  G.turntable.rotation.z = P.j1 * D; G.turntable.position.z = 95 * e;
+  G.lower.position.set(0, 0, meta.J2_Z); G.lower.rotation.x = P.j2 * D;
+  G.upper.position.set(0, 0, meta.L1 + 40 * e); G.upper.rotation.x = P.j3 * D;
+  G.neck.position.set(0, 0, meta.L2 + 40 * e); G.neck.rotation.x = P.j4 * D;
+  G.headPivot.position.set(0, meta.head_yback, meta.head_zc + 30 * e); G.headPivot.rotation.set(0, P.j5 * D, 0);
+  for (const it of items) it.obj.position.set(it.base.x + it.exp[0] * e, it.base.y + it.exp[1] * e, it.base.z + it.exp[2] * e);
+  const wv = e < 0.12;
+  for (const it of items) if (it.layer === 'W') it.obj.visible = wv && $('#l-W').checked;
+};
+const applyLayers = () => {
+  for (const it of items) { const on = $('#l-' + it.layer).checked; it.obj.visible = on && (it.layer !== 'W' || +$('#exp').value < 12); }
+};
+const applyXray = () => {
+  const x = $('#xray').checked;
+  for (const it of items) if (it.layer === 'P') it.obj.traverse(o => { if (o.isMesh) { const m = o.material;
+    m.transparent = x || m.userData.baseTransparent; m.opacity = x ? 0.16 : m.userData.baseOpacity; m.depthWrite = !x; m.needsUpdate = true; } });
+};
+const applyClip = () => {
+  const on = $('#clip').checked; clipPlane.constant = +$('#cx').value; $('#o-cx').textContent = $('#cx').value;
+  for (const m of mats) { m.clippingPlanes = on ? [clipPlane] : []; m.needsUpdate = true; }
+};
+
+// 灯光：COB 发光 + 向下的聚光 + 屏幕上的一对眼睛
+let lampOn = true; const spot = new THREE.SpotLight(0xfff1dc, 0, 900, 0.95, 0.65, 1.2);
+const setupLamp = () => {
+  const z1 = meta.head_zc + 35.5, y0 = meta.head_yback - 90;
+  spot.position.set(0, 0, z1); spot.target.position.set(0, -20, z1 + 400); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0005;
+  G.head.add(spot, spot.target);
+  const disp = items.find(it => it.name === 'C_display_panel');
+  const em = new THREE.MeshBasicMaterial({color: 0xcfeeff, transparent: true, depthWrite: false}); em.toneMapped = false;
+  for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.CircleGeometry(7.5, 40), em); e.rotation.x = Math.PI / 2; e.scale.set(1, 1.35, 1);
+    e.position.set(sx * 17, y0 + 3.15, meta.head_zc - 2); e.userData.eye = true; e.renderOrder = 10; e.userData.item = disp; (disp ? disp.obj : G.head).add(e); eyes.push(e); }
+  applyLamp();
+};
+const eyes = [];
+const applyLamp = () => {
+  lampOn = $('#lamp').checked; spot.intensity = lampOn ? 1.6 : 0;
+  for (const m of mats) if (m.userData.lit) { m.emissiveIntensity = lampOn ? 2.2 : 0; }
+  for (const it of items) if (it.name === 'C_diffuser') it.obj.traverse(o => { if (o.isMesh) { o.material.emissive.setHex(lampOn ? 0xfff0d8 : 0); o.material.emissiveIntensity = lampOn ? 0.9 : 0; o.material.userData.e0 = [o.material.emissive.clone(), o.material.emissiveIntensity]; } });
+  for (const e of eyes) e.visible = lampOn;
+};
+
+// 选择与零件卡片
+let sel = null;
+const hl = new THREE.Color(0xf2a33a);
+const select = key => {
+  sel = key;
+  for (const it of items) it.obj.traverse(o => { if (o.isMesh && !o.userData.eye) { const m = o.material; if (!m.userData.e0) m.userData.e0 = [m.emissive.clone(), m.emissiveIntensity];
+    if (it.key === key) { m.emissive.copy(hl); m.emissiveIntensity = 0.45; } else { m.emissive.copy(m.userData.e0[0]); m.emissiveIntensity = m.userData.lit ? (lampOn ? 2.2 : 0) : m.userData.e0[1]; } } });
+  document.querySelectorAll('#list button').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+  const f = INFO[key]; const card = $('#card');
+  if (!f) { card.innerHTML = '<h3>点一个零件</h3><p class="sub">在 3D 图里点击，或从下面的零件清单里选。</p>'; return; }
+  card.innerHTML = '';
+  const h = document.createElement('h3'); h.textContent = f[0];
+  const s = document.createElement('p'); s.className = 'sub'; s.textContent = f[1];
+  const dl = document.createElement('dl');
+  for (const [t, v] of [['作用', f[2]], ['安装', f[3]]]) { const dt = document.createElement('dt'); dt.textContent = t; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+  card.append(h, s, dl);
+  const box = new THREE.Box3(); let any = false;
+  for (const it of items) if (it.key === key && it.obj.visible) { box.expandByObject(it.obj); any = true; }
+  if (any) { const c = box.getCenter(new THREE.Vector3()); tgtT.copy(c); const sz = box.getSize(new THREE.Vector3()).length(); radT = Math.min(900, Math.max(180, sz * 3.2)); }
+};
+const GROUPS = [['打印件', 'P'], ['舵机、轴承、舵盘', 'S'], ['电子件、灯光、电源', 'E'], ['线束', 'W']];
+const buildList = () => {
+  const seen = new Set(); const by = {P: [], S: [], E: [], W: []};
+  for (const it of items) if (it.key && !seen.has(it.key)) { seen.add(it.key); by[layerOf(it.key)].push(it.key); }
+  const L = $('#list'); L.innerHTML = '';
+  for (const [g, l] of GROUPS) { const t = document.createElement('div'); t.className = 'g'; t.textContent = g; L.append(t);
+    for (const k of by[l]) { const b = document.createElement('button'); b.dataset.k = k; b.textContent = INFO[k][0]; b.onclick = () => select(k); L.append(b); } }
+};
+
+// 相机
+const VIEWS = {three: [Math.PI - 0.75, 1.15, 950], front: [Math.PI, 1.5, 900], side: [Math.PI / 2, 1.5, 950], top: [Math.PI, 0.08, 1000], back: [0, 1.35, 900]};
+const orb = {th: Math.PI - 0.75, ph: 1.15, rad: 950}; let thT = orb.th, phT = orb.ph, radT = orb.rad;
+const tgt = new THREE.Vector3(0, 230, -40), tgtT = tgt.clone();
+const ptrs = new Map(); let pinch = 0, moved = 0, panMode = false;
+fig.addEventListener('contextmenu', e => e.preventDefault());
+fig.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; fig.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; panMode = e.button === 2 || e.shiftKey; fig.style.cursor = 'grabbing'; });
+fig.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const [px, py] = ptrs.get(e.pointerId); const dx = e.clientX - px, dy = e.clientY - py; ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+  if (ptrs.size === 1) {
+    if (panMode) { const s = orb.rad * 0.0012; const right = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 0); const upv = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 1);
+      tgtT.addScaledVector(right, -dx * s).addScaledVector(upv, dy * s); }
+    else { thT -= dx * 0.008; phT = Math.min(1.56, Math.max(0.05, phT - dy * 0.008)); }
+  } else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) radT = Math.min(2200, Math.max(120, radT * pinch / d)); pinch = d; }
+  document.querySelectorAll('#views .chip').forEach(c => c.classList.remove('on'));
+});
+const ray = new THREE.Raycaster(), mv = new THREE.Vector2();
+fig.addEventListener('pointerup', e => {
+  if (ptrs.size === 1 && moved < 5 && !e.target.closest('button')) {
+    const r = R.domElement.getBoundingClientRect(); mv.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mv, cam);
+    const hits = ray.intersectObjects(world.children, true).filter(h => h.object.visible && h.object.userData.item && (!$('#clip').checked || clipPlane.distanceToPoint(h.point) >= 0) && !( $('#xray').checked && h.object.userData.item.layer === 'P'));
+    if (hits.length) select(hits[0].object.userData.item.key);
+  }
+  ptrs.delete(e.pointerId); pinch = 0; fig.style.cursor = 'grab';
+});
+fig.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = 0; });
+fig.addEventListener('wheel', e => { e.preventDefault(); radT = Math.min(2200, Math.max(120, radT * (1 + e.deltaY * 0.0012))); }, {passive: false});
+$('#views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; [thT, phT, radT] = VIEWS[b.dataset.v]; tgtT.set(0, 230, -40);
+  document.querySelectorAll('#views .chip').forEach(c => c.classList.toggle('on', c === b)); });
+
+$('#poses').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; Object.assign(T, POSE[b.dataset.p]); syncUI();
+  document.querySelectorAll('#poses .chip').forEach(c => c.classList.toggle('on', c === b)); });
+for (const [k] of JOINTS) $('#' + k).addEventListener('input', e => { T[k] = +e.target.value; syncUI(); document.querySelectorAll('#poses .chip').forEach(c => c.classList.remove('on')); });
+$('#exp').addEventListener('input', () => { $('#o-exp').textContent = $('#exp').value + '%'; applyLayers(); applyPose(); });
+for (const id of ['l-P', 'l-S', 'l-E', 'l-W']) $('#' + id).addEventListener('change', applyLayers);
+$('#xray').addEventListener('change', applyXray); $('#lamp').addEventListener('change', applyLamp);
+$('#clip').addEventListener('change', () => { applyClip(); if ($('#clip').checked) { thT = Math.PI / 2 - 0.25; phT = 1.35; document.querySelectorAll('#views .chip').forEach(c => c.classList.remove('on')); } }); $('#cx').addEventListener('input', applyClip);
+
+const ro = new ResizeObserver(() => { const w = fig.clientWidth, h = fig.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); });
+ro.observe(fig);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let last = performance.now();
+const tick = now => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const k = reduce ? 1 : 1 - Math.exp(-dt * 6);
+  let moving = false;
+  for (const key of ['j1', 'j2', 'j3', 'j4', 'j5']) { const d = T[key] - P[key]; if (Math.abs(d) > 0.01) { P[key] += d * k; moving = true; } }
+  if (moving) applyPose();
+  const ok = reduce ? 1 : 1 - Math.exp(-dt * 8);
+  orb.th += (thT - orb.th) * ok; orb.ph += (phT - orb.ph) * ok; orb.rad += (radT - orb.rad) * ok; tgt.lerp(tgtT, ok);
+  cam.position.set(tgt.x + orb.rad * Math.sin(orb.ph) * Math.sin(orb.th), tgt.y + orb.rad * Math.cos(orb.ph), tgt.z + orb.rad * Math.sin(orb.ph) * Math.cos(orb.th));
+  cam.lookAt(tgt); R.render(scene, cam); requestAnimationFrame(tick);
+};
+requestAnimationFrame(tick);
+window.__api = {dbg: () => ({tgt: tgtT.toArray(), rad: radT, th: thT, ph: phT}), target: (x, y, z) => tgtT.set(x, y, z), select, T, applyPose, set: (o) => { Object.assign(T, o); syncUI(); }, view: (a, b, r) => { thT = a; phT = b; radT = r; }};
+if (window.THREE && THREE.GLTFLoader) loadAll().catch(err => { status.textContent = '模型加载失败：' + err.message; });
+else status.textContent = '3D 库没有加载成功，请刷新页面重试。';
+}
+</script>
+</body>
+</html>
