@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M002 跳舞台灯 · 3D 结构与舞蹈预览</title>
+<style>
+/* VOICE: 工程评审台，安静精确；跳舞时带一点灯光的热闹
+   LAYOUT: 左侧 3D 舞台，右侧控制栏；窄屏上下堆叠 */
+:root{color-scheme:light dark;--bg:light-dark(#F3F3F5,#121214);--card:light-dark(#FFFFFF,#1C1C1F);--ink:light-dark(#1D1D1F,#F2F2F4);--mute:light-dark(#5E5E64,#A3A3AA);--line:light-dark(#E2E2E7,#2E2E33);--stage:light-dark(#E8E9EC,#18181B);--acc:light-dark(#A35A00,#F2B24A)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,"PingFang SC","Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+.top{padding:18px max(3vw,14px) 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+h1{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0;letter-spacing:-.01em}
+.top p{margin:0;color:var(--mute);font-size:14px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:0 max(3vw,14px) 18px;height:calc(100vh - 70px);min-height:560px}
+.fig{position:relative;background:var(--stage);border-radius:20px;overflow:hidden;touch-action:none;cursor:grab}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.views{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute);pointer-events:none}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
+#beat{position:absolute;top:12px;right:14px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.side{display:flex;flex-direction:column;gap:12px;overflow:auto;padding-bottom:4px}
+.box{background:var(--card);border-radius:16px;padding:14px 14px 12px}
+.box h2{font-size:14px;margin:0 0 8px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit}
+.chip{min-height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:13px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.big{min-height:44px;padding:0 18px;font-weight:700}
+.views .chip{min-height:34px;background:color-mix(in srgb,var(--card) 85%,transparent)}.views .chip.on{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:6.2em minmax(0,1fr) 3.2em;align-items:center;gap:8px;font-size:13px;min-height:34px}
+.row output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.tg{display:flex;align-items:center;gap:8px;font-size:13px;min-height:34px;cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--acc)}
+#card h3{margin:0 0 4px;font-size:16px}
+#card .sub{color:var(--mute);font-size:13px;margin:0}
+.note{font-size:12px;color:var(--mute);margin:6px 0 0}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:62vh;min-height:380px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>M002 跳舞台灯 · 3D 结构</h1>
+  <p>v0 结构：6 个总线舵机关节，摄像头藏在灯罩中心的乳白小圆片后面。拖动滑杆让它动，或者点“跳舞”。</p>
+</div>
+<div class="main">
+  <div class="fig" id="fig" aria-label="台灯 3D 结构，可拖动旋转">
+    <div id="status">正在加载模型…</div>
+    <div id="beat"></div>
+    <div class="views" id="views">
+      <button class="chip on" data-v="three">3/4</button>
+      <button class="chip" data-v="front">正面</button>
+      <button class="chip" data-v="side">侧面</button>
+      <button class="chip" data-v="back">背面</button>
+    </div>
+    <div class="hint">拖动旋转 · 滚轮或双指缩放 · 右键拖动平移 · 点击零件查看</div>
+  </div>
+  <div class="side">
+    <div class="box">
+      <h2>跳舞</h2>
+      <div class="chips">
+        <button class="chip big" id="dance">▶ 跳舞（内置节拍）</button>
+        <button class="chip" id="mic">🎤 听麦克风</button>
+      </div>
+      <div class="row" style="margin-top:6px"><label for="bpm">节拍速度</label><input id="bpm" type="range" min="80" max="140" value="112"><output id="o-bpm">112</output></div>
+      <p class="note" id="dnote">内置节拍是网页自己合成的鼓点；“听麦克风”会用你电脑的麦克风找重拍（只在本机处理，不上传）。</p>
+    </div>
+    <div class="box">
+      <h2>姿态</h2>
+      <div class="chips" id="poses"></div>
+    </div>
+    <div class="box">
+      <h2>关节</h2>
+      <div id="joints"></div>
+    </div>
+    <div class="box">
+      <h2>显示</h2>
+      <label class="tg"><input type="checkbox" id="ghost">外壳半透明（看里面的舵机和电路）</label>
+      <label class="tg"><input type="checkbox" id="lamp" checked>开灯</label>
+    </div>
+    <div class="box" id="card">
+      <h3>点一个零件</h3>
+      <p class="sub">在 3D 图里点击任意零件，这里显示它是什么。</p>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const status = $('#status');
+const D = Math.PI / 180;
+const JN = {j1: 'J1 转台', j2: 'J2 肩', j3: 'J3 肘', j4: 'J4 腕·点头', j5: 'J5 灯头左右转', j6: 'J6 歪头'};
+const POSE_CN = {reading: '看书', ready: '收拢', up: '抬头', sway: '侧摆', dip: '低头', toss: '甩头', bow: '鞠躬'};
+const INFO = [
+  [/^P_base_shell/, '底座外壳', '打印件 PETG。Ø150×48，下沿一圈出声孔，里面装 J1 舵机、喇叭、被动振膜、两块钢配重和电源板，底面是整圈硅胶脚垫。'],
+  [/^P_base_lid/, '底座盖板', '打印件。中间是 61810 薄壁轴承座，转台压在轴承内圈上转动。'],
+  [/^P_turntable/, '转台（左右两半）', '打印件，左右对半打印、M3 螺丝合起来。底板用螺丝固定在 J1 舵盘上，上面夹着肩部 J2 舵机。'],
+  [/^P_lower_arm/, '下臂（左右两半）', '打印件，关节中心距 170mm。下端是夹住肩舵机的叉，上端装肘部 J3 舵机；侧面镂空槽里能看到线。'],
+  [/^P_upper_arm/, '上臂（左右两半）', '打印件，关节中心距 160mm。上端装腕部 J4 舵机。'],
+  [/^P_wrist/, '手腕（左右两半）', '打印件。夹住 J4 舵机，里面装灯头左右转的 J5 微型舵机。'],
+  [/^P_neck/, '颈部（左右两半）', '打印件。下面接 J5 舵盘，里面装歪头的 J6 微型舵机。'],
+  [/^P_shade_back/, '灯罩后壳', '打印件。连着 J6 舵盘的接口块；顶部两侧散热槽，左右各一个麦克风孔，背面有隐私拨杆、USB-C 烧录口和进线孔。'],
+  [/^P_shade_front/, '灯罩前壳', '打印件，Ø120。里面有散热片和电子托板的支撑肋，罩口有扩散环挡边。'],
+  [/^P_cam_post/, '摄像头立柱', '打印件。从散热片中心伸到罩口，前端托住乳白小圆片，摄像头藏在里面。'],
+  [/^P_head_tray/, '电子托板', '打印件。前面装 ESP32-S3 主控，背面装舵机总线驱动、7.4V 降压和功放。'],
+  [/^P_cap/, '关节装饰盖', '打印件（暖灰，以后可换铝件），Ø44，盖住叉片外侧。'],
+  [/^C_servo_sts3215/, '飞特 STS3215 总线舵机（12V）', '外购。约 30 kg·cm ⚠️，有位置反馈，可以“手把手教动作”。J1–J4 共 4 个。'],
+  [/^C_servo_sts3032/, '飞特 STS3032 微型总线舵机', '外购。灯头左右转（J5）和歪头（J6），7.4V 供电。'],
+  [/^C_horn/, '舵盘', '舵机附带。用螺丝固定在下一节连杆上。'],
+  [/^C_bearing_61810/, '61810 薄壁轴承', '外购，50×65×7。转台的承重轴承。'],
+  [/^C_bearing_6803/, '6803 轴承', '外购，17×26×5。关节另一侧的支撑，线从叉的空心短轴里穿过。'],
+  [/^C_led_ring/, '环形 COB 灯板', '外购，双色温 12V，外径约 97mm。'],
+  [/^C_heatsink/, '铝散热片', '外购/定制，贴在灯板背面。'],
+  [/^C_diffuser/, '扩散环', '乳白 PC，让环形灯的光更柔和。'],
+  [/^C_window/, '乳白小圆片（灯芯）', '乳白亚克力 Ø26，中间 Ø6 小窗。从外面看像灯芯，摄像头藏在后面。'],
+  [/^C_cam_led/, '摄像头指示灯', '红色，直接接在摄像头电源上：摄像头通电才亮，软件关不掉。'],
+  [/^C_cam/, '摄像头 OV3660', '外购，广角，排线接主控。灯头背面的拨杆可以物理断电。'],
+  [/^C_esp32s3/, 'ESP32-S3 主控', '外购，N16R8 摄像头开发板。负责对话、听节拍、控制舵机和灯光。'],
+  [/^C_bus_driver/, '总线舵机驱动板', '外购，把主控串口变成舵机总线信号。'],
+  [/^C_buck/, '12V→7.4V 降压', '给两个微型舵机供电。'],
+  [/^C_amp/, '功放 MAX98357A', '外购，喇叭线顺着手臂下到底座。'],
+  [/^C_mic/, '麦克风 INMP441', '外购，左右各一个，用来听音乐节拍和对话。'],
+  [/^C_switch/, '隐私拨杆', '物理切断摄像头电源。'],
+  [/^C_usbc/, 'USB-C 烧录口', '只用来烧录和调试。'],
+  [/^C_speaker/, '5W 全频喇叭', '外购 Ø40，朝下发声，声音从底座下沿的孔出来。'],
+  [/^C_passive_radiator/, '被动振膜', '外购 Ø40，补低音。'],
+  [/^C_weight/, '钢配重', '约 200g ×2 ⚠️，防止跳舞时倒。'],
+  [/^C_power_board/, '电源分配板', '保险丝 + 12V 分线。'],
+  [/^C_dc_jack/, 'DC 插座', '12V 5A 适配器。'],
+  [/^C_foot_ring/, '环形硅胶脚垫', '整圈接触桌面，比 4 个脚垫更稳。'],
+];
+const info = n => { for (const [re, t, d] of INFO) if (re.test(n)) return [t, d]; return [n, '']; };
+
+// ---------------------------------------------------------------- 场景
+const fig = $('#fig');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+fig.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 1, 5, 6000);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 0.35); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(300, 700, 400); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -500, right: 500, top: 500, bottom: -500, near: 10, far: 2000}); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(900, 64), new THREE.ShadowMaterial({opacity: 0.18}));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -2; floor.receiveShadow = true; scene.add(floor);
+const ROOT = new THREE.Group(); ROOT.rotation.x = -Math.PI / 2; scene.add(ROOT);   // CAD 是 Z 朝上
+
+// 简单轨道相机
+const orbit = {th: -55 * D, ph: 75 * D, r: 1150, tgt: new THREE.Vector3(0, 170, 100)};
+function placeCam() {
+  const {th, ph, r, tgt} = orbit;
+  camera.position.set(tgt.x + r * Math.sin(ph) * Math.sin(th), tgt.y + r * Math.cos(ph), tgt.z + r * Math.sin(ph) * Math.cos(th) * -1);
+  camera.lookAt(tgt);
+}
+const VIEWS = {three: [-55, 75], front: [180, 85], side: [-90, 85], back: [0, 80]};
+document.querySelectorAll('#views .chip').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#views .chip').forEach(x => x.classList.toggle('on', x === b));
+  [orbit.th, orbit.ph] = VIEWS[b.dataset.v].map(v => v * D); placeCam();
+});
+let drag = null;
+fig.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, b: e.button, moved: 0}; fig.setPointerCapture(e.pointerId); });
+fig.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+  if (drag.b === 2 || e.shiftKey) {
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+    orbit.tgt.addScaledVector(right, -dx * orbit.r / 900).addScaledVector(up, dy * orbit.r / 900);
+  } else { orbit.th -= dx * 0.008; orbit.ph = Math.min(Math.max(orbit.ph - dy * 0.008, 0.15), 1.65); }
+  placeCam();
+});
+fig.addEventListener('pointerup', e => { if (drag && drag.moved < 4 && drag.b === 0) pick(e); drag = null; });
+fig.addEventListener('contextmenu', e => e.preventDefault());
+fig.addEventListener('wheel', e => { e.preventDefault(); orbit.r = Math.min(Math.max(orbit.r * Math.exp(e.deltaY * 0.001), 250), 3000); placeCam(); }, {passive: false});
+
+function resize() { const w = fig.clientWidth, h = fig.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+
+// ---------------------------------------------------------------- 模型
+const F = {};          // 各连杆的 Group
+const JOINT = {};      // 关节对象
+let meta, ledMats = [], shellMats = [], spot, spotTgt;
+const q = {j1: 0, j2: 0, j3: 0, j4: 0, j5: 0, j6: 0};
+
+function mkMat(m, name) {
+  const c = m.color ? m.color.clone() : new THREE.Color(1, 1, 1);
+  const p = {color: c, roughness: 0.55, metalness: 0};
+  if (/^P_/.test(name)) { p.roughness = 0.62; }
+  if (/P_cap/.test(name)) { p.roughness = 0.35; p.metalness = 0.6; }
+  if (/C_servo|C_cam$|C_dc/.test(name)) { p.roughness = 0.5; }
+  if (/C_horn|C_bearing|C_heatsink|C_usbc/.test(name)) { p.metalness = 0.85; p.roughness = 0.3; }
+  if (/C_esp32|C_bus|C_buck|C_amp|C_mic|C_power/.test(name)) { p.roughness = 0.45; }
+  const mat = new THREE.MeshStandardMaterial(p);
+  if (/C_led_ring|C_diffuser|C_window$/.test(name)) { mat.emissive = new THREE.Color(1, 0.86, 0.66); mat.emissiveIntensity = 1.4; ledMats.push(mat); }
+  if (/C_cam_led/.test(name)) { mat.emissive = new THREE.Color(1, 0.1, 0.1); mat.emissiveIntensity = 1.2; }
+  if (/^P_/.test(name)) shellMats.push(mat);
+  return mat;
+}
+
+async function loadAll() {
+  meta = await (await fetch('m/meta.json')).json();
+  const loader = new THREE.GLTFLoader();
+  const fetchGlb = async fr => { const j = await (await fetch('m/' + fr + '.glb.json')).json(); const bin = atob(j.glb); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+  const order = ['base', 'turntable', 'lower', 'upper', 'wrist', 'neck', 'head'];
+  for (const fr of order) { F[fr] = new THREE.Group(); F[fr].name = fr; }
+  // 运动链：每个关节 = 平移（固定）+ 旋转（关节角）
+  const J = (parent, child, t, axis) => { const g = new THREE.Group(); g.position.set(...t); parent.add(g); g.add(F[child]); return {g, axis}; };
+  ROOT.add(F.base);
+  JOINT.j1 = J(F.base, 'turntable', [0, 0, 0], 'z');
+  JOINT.j2 = J(F.turntable, 'lower', [0, 0, meta.J2_Z], 'x');
+  JOINT.j3 = J(F.lower, 'upper', [0, 0, meta.L1], 'x');
+  JOINT.j4 = J(F.upper, 'wrist', [0, 0, meta.L2], 'x');
+  JOINT.j5 = J(F.wrist, 'neck', [0, 0, meta.LW], 'z');
+  JOINT.j6 = J(F.neck, 'head', [0, meta.YH, meta.Z6], 'y');
+  let n = 0;
+  await Promise.all(order.map(async fr => {
+    const buf = await fetchGlb(fr);
+    const g = await new Promise((res, rej) => loader.parse(buf, '', res, rej));
+    const r0 = g.scene.children[0]; r0.rotation.set(0, 0, 0); r0.updateMatrix();   // cadquery 导出时转成了 Y 朝上，这里转回 Z 朝上
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      let nm = o.name, p = o.parent; while (!/^[PC]_/.test(nm) && p) { nm = p.name; p = p.parent; }
+      o.userData.part = nm;
+      o.material = mkMat(o.material, nm);
+      o.castShadow = true; o.receiveShadow = true;
+    });
+    F[fr].add(g.scene);
+    status.textContent = `正在加载模型… ${++n}/7`;
+  }));
+  // 灯光：灯罩轴线方向的聚光灯（head 坐标）
+  const b = meta.BETA * D, C = meta.SHADE_C;
+  const ax = new THREE.Vector3(0, Math.cos(b), Math.sin(b));
+  spot = new THREE.SpotLight(0xffe2b8, 2.2, 1600, 38 * D, 0.55, 1.2);
+  spot.position.set(C[0], C[1], C[2]).addScaledVector(ax, 100);
+  spotTgt = new THREE.Object3D(); spotTgt.position.copy(spot.position).addScaledVector(ax, 300);
+  spot.target = spotTgt;
+  F.head.add(spot); F.head.add(spotTgt);
+  status.textContent = '';
+  buildUI();
+  setPose(meta.poses.reading);
+  resize(); placeCam(); loop();
+}
+
+function applyQ() {
+  for (const k in JOINT) { const {g, axis} = JOINT[k]; g.rotation.set(0, 0, 0); g.rotation[axis] = q[k] * D; }
+  for (const k in q) { const s = $('#' + k); if (s) { s.value = q[k]; $('#o-' + k).textContent = Math.round(q[k]) + '°'; } }
+}
+const clampQ = (k, v) => Math.min(Math.max(v, meta.limits[k][0]), meta.limits[k][1]);
+function setPose(p) { for (const k in q) q[k] = clampQ(k, p[k] ?? 0); applyQ(); }
+
+// ---------------------------------------------------------------- 界面
+function buildUI() {
+  const jw = $('#joints');
+  for (const k in JN) {
+    const [lo, hi] = meta.limits[k];
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = `<label for="${k}">${JN[k]}</label><input id="${k}" type="range" min="${lo}" max="${hi}" step="1" value="0"><output id="o-${k}">0°</output>`;
+    jw.appendChild(r);
+    r.querySelector('input').oninput = e => { stopDance(); q[k] = +e.target.value; applyQ(); };
+  }
+  const pw = $('#poses');
+  for (const k in meta.poses) {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = POSE_CN[k] || k;
+    b.onclick = () => { stopDance(); tweenTo(meta.poses[k]); };
+    pw.appendChild(b);
+  }
+}
+let tween = null;
+function tweenTo(p, ms = 700) { tween = {from: {...q}, to: p, t0: performance.now(), ms}; }
+$('#ghost').onchange = e => shellMats.forEach(m => { m.transparent = e.target.checked; m.opacity = e.target.checked ? 0.22 : 1; m.depthWrite = !e.target.checked; m.needsUpdate = true; });
+$('#lamp').onchange = () => {};
+$('#bpm').oninput = e => { $('#o-bpm').textContent = e.target.value; if (dance) dance.bpm = +e.target.value; };
+
+function pick(e) {
+  const r = fig.getBoundingClientRect();
+  const v = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(v, camera);
+  const hit = ray.intersectObjects(ROOT.children, true).find(h => h.object.userData.part && (!$('#ghost').checked || !/^P_/.test(h.object.userData.part)));
+  if (!hit) return;
+  const [t, d] = info(hit.object.userData.part);
+  $('#card').innerHTML = `<h3>${t}</h3><p class="sub">${d}</p>`;
+}
+
+// ---------------------------------------------------------------- 跳舞
+let dance = null, actx = null, analyser = null, micStream = null;
+const ease = t => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(t, 0), 1));
+function startDance(mode) {
+  stopDance();
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume();
+  dance = {mode, bpm: +$('#bpm').value, t0: actx.currentTime, beat: -1, nextNote: actx.currentTime + 0.05, pulse: 0, lastOnset: 0, beatsSeen: 0};
+  $('#dance').textContent = mode === 'synth' ? '■ 停止' : '▶ 跳舞（内置节拍）';
+  $('#mic').textContent = mode === 'mic' ? '■ 停止听' : '🎤 听麦克风';
+}
+function stopDance() {
+  if (!dance) return;
+  dance = null;
+  $('#dance').textContent = '▶ 跳舞（内置节拍）'; $('#mic').textContent = '🎤 听麦克风'; $('#beat').textContent = '';
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; analyser = null; }
+  tweenTo(meta.poses.reading, 900);
+}
+$('#dance').onclick = () => dance && dance.mode === 'synth' ? stopDance() : startDance('synth');
+$('#mic').onclick = async () => {
+  if (dance && dance.mode === 'mic') return stopDance();
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    micStream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const src = actx.createMediaStreamSource(micStream);
+    analyser = actx.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser);
+    startDance('mic');
+  } catch (err) { $('#dnote').textContent = '没拿到麦克风权限：' + err.message; }
+};
+// 合成鼓点：底鼓 + 军鼓 + 踩镲 + 低音
+function drum(t, beat) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+  g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.32);
+  if (beat % 2 === 1) {   // 军鼓
+    const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.2, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1200;
+    const g2 = actx.createGain(); g2.gain.value = 0.35; n.buffer = b; n.connect(f).connect(g2).connect(actx.destination); n.start(t);
+  }
+  for (const off of [0.5]) {   // 反拍踩镲
+    const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * 0.05, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+    const g3 = actx.createGain(); g3.gain.value = 0.18; n.buffer = b; n.connect(f).connect(g3).connect(actx.destination); n.start(t + off * 60 / dance.bpm);
+  }
+  const notes = [55, 55, 65.4, 73.4, 55, 55, 82.4, 73.4];
+  const bo = actx.createOscillator(), bg = actx.createGain(), bf = actx.createBiquadFilter();
+  bo.type = 'sawtooth'; bo.frequency.value = notes[beat % 8]; bf.type = 'lowpass'; bf.frequency.value = 420;
+  bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.16, t + 0.02); bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  bo.connect(bf).connect(bg).connect(actx.destination); bo.start(t); bo.stop(t + 0.45);
+}
+// 当前拍（可以是小数）→ 姿态：每段 8 拍，在段内关键姿态之间按拍切换，最后一段谢幕
+function dancePose(b) {
+  const seq = meta.dance;
+  const moves = seq.slice(0, -1);
+  const sec = Math.floor(b / 8), within = b - sec * 8;
+  const mv = moves[sec % moves.length];
+  const k = Math.floor(within), f = within - k;
+  const A = mv.beats[k % mv.beats.length], B = mv.beats[(k + 1) % mv.beats.length];
+  // 每拍前 45% 时间完成动作（干脆利落），后面停住
+  const t = ease(f / 0.45);
+  let from = A;
+  if (k === 0 && sec > 0) {   // 段落切换：从上一段最后一个姿态过渡
+    const pm = moves[(sec - 1) % moves.length]; from = pm.beats[7 % pm.beats.length];
+  }
+  const p = {};
+  for (const j in q) p[j] = from[j] + (B[j] - from[j]) * t;
+  return [p, mv.name];
+}
+function danceTick() {
+  if (!dance) return;
+  const spb = 60 / dance.bpm;
+  if (dance.mode === 'synth') {
+    while (dance.nextNote < actx.currentTime + 0.12) { dance.beat++; drum(dance.nextNote, dance.beat); dance.nextNote += spb; }
+    const b = (actx.currentTime - dance.t0 - 0.05) / spb;
+    if (b < 0) return;
+    const [p, name] = dancePose(b);
+    for (const j in q) q[j] = clampQ(j, p[j]);
+    dance.pulse = Math.exp(-6 * (b - Math.floor(b)));
+    $('#beat').textContent = `${name} · 第 ${Math.floor(b) % 8 + 1} 拍`;
+  } else if (analyser) {
+    // 麦克风：低频能量突然变大 = 重拍；重拍时前进一拍
+    const a = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(a);
+    let e = 0; for (let i = 1; i < 12; i++) e += a[i]; e /= 11;
+    dance.avg = (dance.avg ?? e) * 0.92 + e * 0.08;
+    const now = actx.currentTime;
+    if (e > dance.avg * 1.35 && e > 60 && now - dance.lastOnset > 0.28) {
+      if (dance.lastOnset) dance.bpm = Math.min(Math.max(60 / (now - dance.lastOnset), 70), 160) * 0.3 + dance.bpm * 0.7;
+      dance.lastOnset = now; dance.beatsSeen++; dance.pulse = 1;
+    }
+    dance.pulse *= 0.9;
+    const frac = Math.min((now - dance.lastOnset) / (60 / dance.bpm), 0.999);
+    const b = dance.beatsSeen + frac;
+    const [p, name] = dancePose(b);
+    for (const j in q) q[j] = clampQ(j, p[j]);
+    $('#beat').textContent = `${name} · 约 ${Math.round(dance.bpm)} BPM`;
+  }
+  applyQ();
+}
+
+function loop() {
+  requestAnimationFrame(loop);
+  if (tween) {
+    const t = ease((performance.now() - tween.t0) / tween.ms);
+    for (const k in q) q[k] = clampQ(k, tween.from[k] + ((tween.to[k] ?? 0) - tween.from[k]) * t);
+    applyQ(); if (t >= 1) tween = null;
+  }
+  danceTick();
+  const on = $('#lamp').checked;
+  const pulse = dance ? dance.pulse : 0;
+  ledMats.forEach(m => m.emissiveIntensity = on ? 1.2 + 1.6 * pulse : 0);
+  if (spot) spot.intensity = on ? 1.8 + 2.2 * pulse : 0;
+  renderer.render(scene, camera);
+}
+if (window.THREE && THREE.GLTFLoader) loadAll().catch(err => { status.textContent = '模型加载失败：' + err.message; });
+else status.textContent = '没加载到 three.js（需要联网）';
+window.__api = {q, setPose, orbit, placeCam};
+</script>
+</body>
+</html>
