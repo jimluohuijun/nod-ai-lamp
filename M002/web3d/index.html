@@ -51,6 +51,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
   <div class="vars" id="vars">
     <a class="chip" data-v="B2" href="?v=B2">选定方案（方案 2 重做）</a>
     <a class="chip" data-v="A" href="?v=A">方案 1 + 小腕关节</a>
+    <a class="chip" data-v="A190" href="?v=A190">方案 1 加长版（190/180）</a>
     <a class="chip" data-v="v0" href="?v=v0">结构 v0</a>
     <a class="chip" data-v="B" href="?v=B">方案 2 旧版（顶面开槽）</a>
   </div>
@@ -105,11 +106,12 @@ const $ = s => document.querySelector(s);
 const status = $('#status');
 const D = Math.PI / 180;
 const JN = {j1: 'J1 转台', j2: 'J2 肩', j3: 'J3 肘', j4: 'J4 腕·点头', j5: 'J5 灯头左右转', j6: 'J6 歪头'};
-const VAR = ['v0', 'A', 'B', 'B2'].includes(new URLSearchParams(location.search).get('v')) ? new URLSearchParams(location.search).get('v') : 'B2';
+const VAR = ['v0', 'A', 'A190', 'B', 'B2'].includes(new URLSearchParams(location.search).get('v')) ? new URLSearchParams(location.search).get('v') : 'B2';
 const MD = VAR === 'v0' ? 'm' : 'm_' + VAR;
 const VDESC = {
   v0: '结构 v0：6 个总线舵机关节，舵机都装在关节里。摄像头藏在灯罩中心的乳白小圆片后面。拖动滑杆让它动，或者点“跳舞”。',
   A: '方案 1 · 压缩关节 + 小腕关节（曾选定，现留档）：舵机还装在关节里，外壳贴着舵机重画。肩、肘关节 Ø40（v0 是 Ø48），腕关节换 STS3045 小舵机缩到 Ø33；舵机驱动、降压、功放挪进底座，灯头更轻。',
+  A190: '方案 1 加长版（新建，2026-12-10）：结构、舵机和方案 1 完全一样，只把下臂从 170 加长到 190、上臂从 160 加长到 180。关节尺寸不变，但和手臂相比显小约 11%；看书时灯头高 2.3 cm。鞠躬姿态肩往后收 5°，防倾倒余量 28 mm。',
   B2: '选定方案 · 方案 2 重做：肘、腕舵机在转台里，用平行连杆带动。曲柄和短连杆全部收进左边封闭的肩箱，转台顶面不开槽，掉不进东西；肩箱侧壁上的孔被摇臂圆盘盖住，肘、腕外侧也加了圆盖。全部舵机 7.4V：J1–J4 用 STS3215-C044（7.4V 版），J5、J6 换 STS3045M。',
   B: '方案 2 旧版（已被重做替代）：肘、腕两个大舵机搬进转台，用平行连杆带动。肘、腕只剩轴承，关节 Ø22，和手臂一样粗。肘、腕的活动范围受连杆限制。',
 };
@@ -166,8 +168,8 @@ const INFO = [
   [/^P_base_shell/, '底座外壳', '打印件 PETG。Ø150×48，下沿一圈出声孔，里面装 J1 舵机、喇叭、被动振膜、两块钢配重和电源板，底面是整圈硅胶脚垫。'],
   [/^P_base_lid/, '底座盖板', '打印件。中间是 61810 薄壁轴承座，转台压在轴承内圈上转动。'],
   [/^P_turntable/, '转台（左右两半）', '打印件，左右对半打印、M3 螺丝合起来。底板用螺丝固定在 J1 舵盘上，上面夹着肩部 J2 舵机。'],
-  [/^P_lower_arm/, '下臂（左右两半）', '打印件，关节中心距 170mm。下端是夹住肩舵机的叉，上端装肘部 J3 舵机；侧面镂空槽里能看到线。'],
-  [/^P_upper_arm/, '上臂（左右两半）', '打印件，关节中心距 160mm。上端装腕部 J4 舵机。'],
+  [/^P_lower_arm/, '下臂（左右两半）', (VAR === 'A190' ? '打印件，关节中心距 190mm。' : '打印件，关节中心距 170mm。') + '下端是夹住肩舵机的叉，上端装肘部 J3 舵机；侧面镂空槽里能看到线。'],
+  [/^P_upper_arm/, '上臂（左右两半）', (VAR === 'A190' ? '打印件，关节中心距 180mm。' : '打印件，关节中心距 160mm。') + '上端装腕部 J4 舵机。'],
   [/^P_wrist/, '手腕（左右两半）', '打印件。夹住 J4 舵机，里面装灯头左右转的 J5 微型舵机。'],
   [/^P_neck/, '颈部（左右两半）', '打印件。下面接 J5 舵盘，里面装歪头的 J6 微型舵机。'],
   [/^P_shade_back/, '灯罩后壳', '打印件。连着 J6 舵盘的接口块；顶部两侧散热槽，左右各一个麦克风孔，背面有隐私拨杆、USB-C 烧录口和进线孔。'],
@@ -200,7 +202,7 @@ const INFO = [
   [/^C_dc_jack/, 'DC 插座', '12V 5A 适配器。'],
   [/^C_foot_ring/, '环形硅胶脚垫', '整圈接触桌面，比 4 个脚垫更稳。'],
 ];
-const info = n => { for (const [re, t, d] of [...(VAR === 'B2' ? [...INFO_B2, ...INFO_B] : VAR === 'B' ? INFO_B : VAR === 'A' ? INFO_A : []), ...INFO]) if (re.test(n)) return [t, d]; return [n, '']; };
+const info = n => { for (const [re, t, d] of [...(VAR === 'B2' ? [...INFO_B2, ...INFO_B] : VAR === 'B' ? INFO_B : (VAR === 'A' || VAR === 'A190') ? INFO_A : []), ...INFO]) if (re.test(n)) return [t, d]; return [n, '']; };
 
 // ---------------------------------------------------------------- 场景
 const fig = $('#fig');
@@ -276,7 +278,7 @@ function mkMat(m, name) {
 async function loadAll() {
   meta = await (await fetch(MD + '/meta.json')).json();
   const loader = new THREE.GLTFLoader();
-  const fetchGlb = async fr => { const j = await (await fetch((fr === 'base' && VAR !== 'A' && VAR !== 'B2' ? 'm' : MD) + '/' + fr + '.glb.json')).json(); const bin = atob(j.glb); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+  const fetchGlb = async fr => { const j = await (await fetch((fr === 'base' && VAR !== 'A' && VAR !== 'A190' && VAR !== 'B2' ? 'm' : MD) + '/' + fr + '.glb.json')).json(); const bin = atob(j.glb); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
   const order = meta.frames || ['base', 'turntable', 'lower', 'upper', 'wrist', 'neck', 'head'];
   for (const fr of order) { F[fr] = new THREE.Group(); F[fr].name = fr; }
   // 运动链：每个关节 = 平移（固定）+ 旋转（关节角）
