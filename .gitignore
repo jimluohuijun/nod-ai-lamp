@@ -4,3 +4,5 @@ __pycache__/
 效果图/logs_*.txt
 效果图/run.sh
 cad/
+效果图/吉祥物/log_*.txt
+效果图/吉祥物/run.sh
