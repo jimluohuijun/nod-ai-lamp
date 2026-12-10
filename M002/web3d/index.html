@@ -16,7 +16,7 @@ h1{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0;letter-spacing:-.01
 .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;padding:0 max(3vw,14px) 18px;height:calc(100vh - 70px);min-height:560px}
 .fig{position:relative;background:var(--stage);border-radius:20px;overflow:hidden;touch-action:none;cursor:grab}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.views{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px}
+.views{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:2}
 .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute);pointer-events:none}
 #status{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
 #beat{position:absolute;top:12px;right:14px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -38,13 +38,22 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #card h3{margin:0 0 4px;font-size:16px}
 #card .sub{color:var(--mute);font-size:13px;margin:0}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
+.vars{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+a.chip{display:inline-flex;align-items:center;text-decoration:none}
+#warn{color:var(--acc);min-height:1.2em}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:62vh;min-height:380px}}
 </style>
 </head>
 <body>
 <div class="top">
   <h1>M002 跳舞台灯 · 3D 结构</h1>
-  <p>v0 结构：6 个总线舵机关节，摄像头藏在灯罩中心的乳白小圆片后面。拖动滑杆让它动，或者点“跳舞”。</p>
+  <p id="vdesc"></p>
+  <div class="vars" id="vars">
+    <a class="chip" data-v="B2" href="?v=B2">选定方案（方案 2 重做）</a>
+    <a class="chip" data-v="A" href="?v=A">方案 1 + 小腕关节</a>
+    <a class="chip" data-v="v0" href="?v=v0">结构 v0</a>
+    <a class="chip" data-v="B" href="?v=B">方案 2 旧版（顶面开槽）</a>
+  </div>
 </div>
 <div class="main">
   <div class="fig" id="fig" aria-label="台灯 3D 结构，可拖动旋转">
@@ -75,6 +84,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
     <div class="box">
       <h2>关节</h2>
       <div id="joints"></div>
+      <p class="note" id="warn"></p>
     </div>
     <div class="box">
       <h2>显示</h2>
@@ -95,7 +105,63 @@ const $ = s => document.querySelector(s);
 const status = $('#status');
 const D = Math.PI / 180;
 const JN = {j1: 'J1 转台', j2: 'J2 肩', j3: 'J3 肘', j4: 'J4 腕·点头', j5: 'J5 灯头左右转', j6: 'J6 歪头'};
+const VAR = ['v0', 'A', 'B', 'B2'].includes(new URLSearchParams(location.search).get('v')) ? new URLSearchParams(location.search).get('v') : 'B2';
+const MD = VAR === 'v0' ? 'm' : 'm_' + VAR;
+const VDESC = {
+  v0: '结构 v0：6 个总线舵机关节，舵机都装在关节里。摄像头藏在灯罩中心的乳白小圆片后面。拖动滑杆让它动，或者点“跳舞”。',
+  A: '方案 1 · 压缩关节 + 小腕关节（曾选定，现留档）：舵机还装在关节里，外壳贴着舵机重画。肩、肘关节 Ø40（v0 是 Ø48），腕关节换 STS3045 小舵机缩到 Ø33；舵机驱动、降压、功放挪进底座，灯头更轻。',
+  B2: '选定方案 · 方案 2 重做：肘、腕舵机在转台里，用平行连杆带动。曲柄和短连杆全部收进左边封闭的肩箱，转台顶面不开槽，掉不进东西；肩箱侧壁上的孔被摇臂圆盘盖住，肘、腕外侧也加了圆盖。全部舵机 7.4V：J1–J4 用 STS3215-C044（7.4V 版），J5、J6 换 STS3045M。',
+  B: '方案 2 旧版（已被重做替代）：肘、腕两个大舵机搬进转台，用平行连杆带动。肘、腕只剩轴承，关节 Ø22，和手臂一样粗。肘、腕的活动范围受连杆限制。',
+};
+$('#vdesc').textContent = VDESC[VAR];
+document.querySelectorAll('#vars .chip').forEach(a => a.classList.toggle('on', a.dataset.v === VAR));
 const POSE_CN = {reading: '看书', ready: '收拢', up: '抬头', sway: '侧摆', dip: '低头', toss: '甩头', bow: '鞠躬'};
+const INFO_B = [
+  [/^P_turntable/, '转台（左右两半）', '方案 2：圆角方 103×110。里面装 3 个 STS3215：肘、腕舵机竖着放在前后两侧，肩舵机在右边“耳朵”里直接带下臂；左边小立柱撑住肩轴。'],
+  [/^P_lower_arm/, '下臂（一体）', '方案 2：12×20 实心梁，侧放打印。下端用肩舵机的舵盘螺丝固定，上端是肘部两个 688 轴承；背面有线槽。'],
+  [/^P_upper_arm/, '上臂（左右两半）', '方案 2：肘端是夹住下臂的叉（肘轴压在叉上），带一个小摇臂接连杆 B；腕端两侧装 688 轴承。'],
+  [/^P_wrist_lever/, '腕摇臂', '方案 2：用六角孔固定在 J4 轴上，连杆 C2 拉它让手腕点头。建议 PA-CF 打印 ⚠️。'],
+  [/^P_wrist/, '手腕（左右两半）', '方案 2：J4 轴固定在手腕上随它转；里面装灯头左右转的 J5 微型舵机。'],
+  [/^P_bellcrank_B/, '肩部摇臂 B（肘）', '方案 2：套在肩轴上，一头接肘舵机的短连杆，一头接沿下臂上去的连杆 B。PA-CF ⚠️。'],
+  [/^P_bellcrank_C/, '肩部摇臂 C（腕）', '方案 2：套在肩轴上，一头接腕舵机的短连杆，一头接连杆 C1。PA-CF ⚠️。'],
+  [/^P_servo_crank/, '舵机曲柄', '方案 2：装在转台里舵机的舵盘上，通过短连杆带动肩部摇臂（1:1）。'],
+  [/^P_idler/, '肘部惰轮', '方案 2：套在肘轴上自由转，把连杆 C1 的转动传给连杆 C2。'],
+  [/^C_rod/, '长连杆（铝扁条 4×12）', '方案 2：两端压 683 轴承，M3 台阶螺丝做销。连杆 B 驱动肘，C1 + C2 驱动腕。'],
+  [/^C_link/, '短连杆（铝扁条 4×10）', '方案 2：转台里舵机曲柄 → 肩部摇臂，两端 MR63 轴承。'],
+  [/^C_shaft/, 'Ø8 钢轴', '方案 2：肩、肘、腕三根关节轴。'],
+  [/^C_spacer/, '隔套', '方案 2：轴上的铝隔套，给连杆让出层位。'],
+  [/^C_bearing_688/, '688 轴承', '外购 8×16×5。肩、肘、腕的关节轴承。'],
+  [/^C_bearing_(683|mr63)/, '连杆小轴承', '外购 683（3×7×3）/ MR63（3×6×2.5），压在连杆两端。'],
+  [/^C_servo_sts3215_j3/, 'STS3215 肘舵机（在转台里）', '方案 2：通过曲柄 → 短连杆 → 肩部摇臂 → 连杆 B 带动上臂。'],
+  [/^C_servo_sts3215_j4/, 'STS3215 腕舵机（在转台里）', '方案 2：通过曲柄 → 短连杆 → 肩部摇臂 → 连杆 C1 → 惰轮 → 连杆 C2 带动手腕。'],
+];
+const INFO_B2 = [
+  [/^P_turntable/, '转台（左右两半）', '方案 2 重做：主体 100×110，顶面是一整块“鞍面”，不开槽。右边耳朵装肩舵机直接带下臂；左边是封闭肩箱，里面是肘、腕舵机的曲柄和短连杆。背面竖直面上一个出线孔（装橡胶护套）。'],
+  [/^P_shoulder_cover/, '肩箱盖板', '方案 2 重做：4 颗 M3 固定，拆下来能装曲柄和短连杆。中心 688 轴承托住摇臂 B 的轴，外面是 Ø22 轴承盖。'],
+  [/^P_disc_B/, '肩部摇臂圆盘 B（肘）', '方案 2 重做：Ø52，固定在 B 轴上，销头接连杆 B。B 轴从圆盘 C 的空心轴里穿进肩箱。PA-CF ⚠️。'],
+  [/^P_disc_C/, '肩部摇臂圆盘 C（腕）', '方案 2 重做：Ø54，空心轴穿过肩箱侧壁的 6704 轴承；圆盘正好盖住侧壁上的孔，所以肩箱没有外露开口。PA-CF ⚠️。'],
+  [/^P_arm_/, '肩箱内摇臂', '方案 2 重做：在肩箱里，跟外面的圆盘一起转，接短连杆。'],
+  [/^P_(elbow|wrist)_cover/, '肘 / 腕圆盖', '方案 2 重做：Ø54×1.5，拧在轴端，盖住惰轮和摇臂的销头。'],
+  [/^P_lower_arm/, '下臂（一体）', '12×20 实心梁。下端用肩舵机的舵盘螺丝固定、套在 B 轴上，上端两个 688；背面线槽。'],
+  [/^P_upper_arm/, '上臂（左右两半）', '23×20。肘端叉住下臂，带小摇臂接连杆 B；腕端两侧 688。'],
+  [/^P_wrist_lever/, '腕摇臂', '固定在 J4 轴上，连杆 C2 拉它让手腕点头。PA-CF ⚠️。'],
+  [/^P_wrist/, '手腕（左右两半）', '方案 2 重做：里面装 J5 舵机，换成 STS3045M（7.4V）。'],
+  [/^P_neck/, '颈部（左右两半）', '方案 2 重做：装 J6 舵机 STS3045M，比原来的 STS3032 大一圈，颈部高 10mm。'],
+  [/^P_servo_crank/, '舵机曲柄', '在肩箱里，装在舵机舵盘上，经短连杆带动摇臂（1:1）。'],
+  [/^P_idler/, '肘部惰轮', '套在肘轴上自由转，把连杆 C1 的转动传给连杆 C2。'],
+  [/^C_bearing_6704/, '6704 薄型轴承', '外购 20×27×4，装在肩箱侧壁上，托住圆盘 C 的空心轴。'],
+  [/^C_servo_sts3215/, 'STS3215-C044（7.4V 版）', '飞特 7.4V、1:191 减速版（SO-ARM101 用的同款），外形和 STS3215 一样。经销商标堵转 27.4、额定 9 kg·cm ⚠️，输入 5–8.4V。'],
+  [/^C_servo_sts3045/, 'STS3045M', '7.4V 也能用（4–7.4V），6V 堵转 6 kg·cm。J5、J6 用。'],
+  [/^C_ctrl_board/, '控制板', '舵机总线驱动 + 7.4V 降压 + 功放合成一块，放在底座。'],
+];
+const INFO_A = [
+  [/^P_cap_j4/, '腕关节装饰盖', 'Ø29×1.5。'],
+  [/^P_cap/, '关节装饰盖', 'Ø36×1.5（v0 是 Ø44×2）。'],
+  [/^C_bearing_6703/, '6703 薄型轴承', '17×23×4（v0 用 6803 17×26×5），肩、肘关节被动侧更薄。'],
+  [/^C_bearing_6701/, '6701 薄型轴承', '12×18×4，腕关节被动侧。中间 Ø7 孔过灯头的线。'],
+  [/^C_servo_sts3045_j4/, 'STS3045M 腕舵机（点头）', '铝壳空心杯总线舵机，6V 堵转 6 kg·cm、额定 2 kg·cm（飞特规格书），34.8 g。装在上臂末端，关节 Ø33；只留远端一只安装耳 ⚠️。'],
+  [/^C_ctrl_board/, '控制板（舵机驱动 + 降压 + 功放）', '原来在灯头里，挪到底座减轻灯头；灯头只留 ESP32-S3、摄像头、麦克风和灯板。'],
+];
 const INFO = [
   [/^P_base_shell/, '底座外壳', '打印件 PETG。Ø150×48，下沿一圈出声孔，里面装 J1 舵机、喇叭、被动振膜、两块钢配重和电源板，底面是整圈硅胶脚垫。'],
   [/^P_base_lid/, '底座盖板', '打印件。中间是 61810 薄壁轴承座，转台压在轴承内圈上转动。'],
@@ -134,7 +200,7 @@ const INFO = [
   [/^C_dc_jack/, 'DC 插座', '12V 5A 适配器。'],
   [/^C_foot_ring/, '环形硅胶脚垫', '整圈接触桌面，比 4 个脚垫更稳。'],
 ];
-const info = n => { for (const [re, t, d] of INFO) if (re.test(n)) return [t, d]; return [n, '']; };
+const info = n => { for (const [re, t, d] of [...(VAR === 'B2' ? [...INFO_B2, ...INFO_B] : VAR === 'B' ? INFO_B : VAR === 'A' ? INFO_A : []), ...INFO]) if (re.test(n)) return [t, d]; return [n, '']; };
 
 // ---------------------------------------------------------------- 场景
 const fig = $('#fig');
@@ -208,10 +274,10 @@ function mkMat(m, name) {
 }
 
 async function loadAll() {
-  meta = await (await fetch('m/meta.json')).json();
+  meta = await (await fetch(MD + '/meta.json')).json();
   const loader = new THREE.GLTFLoader();
-  const fetchGlb = async fr => { const j = await (await fetch('m/' + fr + '.glb.json')).json(); const bin = atob(j.glb); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
-  const order = ['base', 'turntable', 'lower', 'upper', 'wrist', 'neck', 'head'];
+  const fetchGlb = async fr => { const j = await (await fetch((fr === 'base' && VAR !== 'A' && VAR !== 'B2' ? 'm' : MD) + '/' + fr + '.glb.json')).json(); const bin = atob(j.glb); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+  const order = meta.frames || ['base', 'turntable', 'lower', 'upper', 'wrist', 'neck', 'head'];
   for (const fr of order) { F[fr] = new THREE.Group(); F[fr].name = fr; }
   // 运动链：每个关节 = 平移（固定）+ 旋转（关节角）
   const J = (parent, child, t, axis) => { const g = new THREE.Group(); g.position.set(...t); parent.add(g); g.add(F[child]); return {g, axis}; };
@@ -222,6 +288,7 @@ async function loadAll() {
   JOINT.j4 = J(F.upper, 'wrist', [0, 0, meta.L2], 'x');
   JOINT.j5 = J(F.wrist, 'neck', [0, 0, meta.LW], 'z');
   JOINT.j6 = J(F.neck, 'head', [0, meta.YH, meta.Z6], 'y');
+  for (const x of meta.extra || []) { F[x.name].matrixAutoUpdate = false; F.turntable.add(F[x.name]); }   // 方案 2 的连杆件（坐标在 applyQ 里算）
   let n = 0;
   await Promise.all(order.map(async fr => {
     const buf = await fetchGlb(fr);
@@ -235,7 +302,7 @@ async function loadAll() {
       o.castShadow = true; o.receiveShadow = true;
     });
     F[fr].add(g.scene);
-    status.textContent = `正在加载模型… ${++n}/7`;
+    status.textContent = `正在加载模型… ${++n}/${order.length}`;
   }));
   // 灯光：灯罩轴线方向的聚光灯（head 坐标）
   const b = meta.BETA * D, C = meta.SHADE_C;
@@ -253,7 +320,24 @@ async function loadAll() {
 
 function applyQ() {
   for (const k in JOINT) { const {g, axis} = JOINT[k]; g.rotation.set(0, 0, 0); g.rotation[axis] = q[k] * D; }
+  if (meta.extra && meta.extra.length) {   // 平行连杆：位置 = P + r·dir(A + a)，朝向 = Rx(B + b)
+    const t2 = q.j2, t3 = t2 + q.j3, S = {t2, t3, phi: t3 + q.j4, '0': 0};
+    const dv = a => [-Math.sin(a * D), Math.cos(a * D)];
+    const e = dv(t2), P = {...meta.pts, E: [meta.L1 * e[0], meta.J2_Z + meta.L1 * e[1]]};
+    for (const x of meta.extra) {
+      let [y, z] = P[x.P];
+      if (x.r) { const d = dv(S[x.A] + x.a); y += x.r * d[0]; z += x.r * d[1]; }
+      F[x.name].matrix.makeRotationX((S[x.B] + x.b) * D).setPosition(0, y, z);
+      F[x.name].matrixWorldNeedsUpdate = true;
+    }
+  }
   for (const k in q) { const s = $('#' + k); if (s) { s.value = q[k]; $('#o-' + k).textContent = Math.round(q[k]) + '°'; } }
+}
+function validQ(qq) {   // 方案 2：连杆传动角都要离 0° / 180° 至少 min_ta
+  if (!meta.rules || !meta.rules.length) return true;
+  const t2 = qq.j2, t3 = t2 + qq.j3, S = {t2, t3, phi: t3 + qq.j4, '0': 0};
+  const lim = Math.sin(meta.min_ta * D) - 1e-9;
+  return meta.rules.every(r => Math.abs(Math.sin(((S[r.A] + r.a) - (S[r.B] + r.b)) * D)) >= lim);
 }
 const clampQ = (k, v) => Math.min(Math.max(v, meta.limits[k][0]), meta.limits[k][1]);
 function setPose(p) { for (const k in q) q[k] = clampQ(k, p[k] ?? 0); applyQ(); }
@@ -266,7 +350,12 @@ function buildUI() {
     const r = document.createElement('div'); r.className = 'row';
     r.innerHTML = `<label for="${k}">${JN[k]}</label><input id="${k}" type="range" min="${lo}" max="${hi}" step="1" value="0"><output id="o-${k}">0°</output>`;
     jw.appendChild(r);
-    r.querySelector('input').oninput = e => { stopDance(); q[k] = +e.target.value; applyQ(); };
+    r.querySelector('input').oninput = e => {
+      stopDance(); const old = q[k]; q[k] = +e.target.value;
+      if (!validQ(q)) { q[k] = old; $('#warn').textContent = '再转连杆就推不动了（传动角太小），换个关节或先点一个姿态。'; }
+      else $('#warn').textContent = '';
+      applyQ();
+    };
   }
   const pw = $('#poses');
   for (const k in meta.poses) {
