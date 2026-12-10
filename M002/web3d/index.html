@@ -51,7 +51,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
   <div class="vars" id="vars">
     <a class="chip" data-v="B2" href="?v=B2">选定方案（方案 2 重做）</a>
     <a class="chip" data-v="A" href="?v=A">方案 1 + 小腕关节</a>
-    <a class="chip" data-v="A190" href="?v=A190">方案 1 加长版（190/180）</a>
+    <a class="chip" data-v="A190" href="?v=A190">方案 1 加长版 · LeLamp 底子</a>
     <a class="chip" data-v="v0" href="?v=v0">结构 v0</a>
     <a class="chip" data-v="B" href="?v=B">方案 2 旧版（顶面开槽）</a>
   </div>
@@ -84,6 +84,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
     </div>
     <div class="box">
       <h2>关节</h2>
+      <label class="tg" id="keepwrap" hidden><input type="checkbox" id="keepdown" checked>调肩、肘时自动保持灯罩朝下</label>
       <div id="joints"></div>
       <p class="note" id="warn"></p>
     </div>
@@ -111,13 +112,13 @@ const MD = VAR === 'v0' ? 'm' : 'm_' + VAR;
 const VDESC = {
   v0: '结构 v0：6 个总线舵机关节，舵机都装在关节里。摄像头藏在灯罩中心的乳白小圆片后面。拖动滑杆让它动，或者点“跳舞”。',
   A: '方案 1 · 压缩关节 + 小腕关节（曾选定，现留档）：舵机还装在关节里，外壳贴着舵机重画。肩、肘关节 Ø40（v0 是 Ø48），腕关节换 STS3045 小舵机缩到 Ø33；舵机驱动、降压、功放挪进底座，灯头更轻。',
-  A190: '方案 1 加长版（新建，2026-12-10）：结构、舵机和方案 1 完全一样，只把下臂从 170 加长到 190、上臂从 160 加长到 180。关节尺寸不变，但和手臂相比显小约 11%；看书时灯头高 2.3 cm。鞠躬姿态肩往后收 5°，防倾倒余量 28 mm。',
+  A190: '方案 1 加长版 · LeLamp 底子（12-10 改）：沿用 LeLamp 的关节布局——转台、肩、肘、腕横滚、腕俯仰，5 个舵机全是 STS3215（7.4V），主控换成 ESP32-S3。下臂 190、上臂 180。灯罩横挂在腕叉上，看书时正朝下；手臂抬高、放低都能保持朝下（打开下面“自动保持灯罩朝下”试试）。前板内缩 3 mm，外壳改卡口和钢销，螺丝从约 43 颗减到 11 颗（舵机自带的不算）。',
   B2: '选定方案 · 方案 2 重做：肘、腕舵机在转台里，用平行连杆带动。曲柄和短连杆全部收进左边封闭的肩箱，转台顶面不开槽，掉不进东西；肩箱侧壁上的孔被摇臂圆盘盖住，肘、腕外侧也加了圆盖。全部舵机 7.4V：J1–J4 用 STS3215-C044（7.4V 版），J5、J6 换 STS3045M。',
   B: '方案 2 旧版（已被重做替代）：肘、腕两个大舵机搬进转台，用平行连杆带动。肘、腕只剩轴承，关节 Ø22，和手臂一样粗。肘、腕的活动范围受连杆限制。',
 };
 $('#vdesc').textContent = VDESC[VAR];
 document.querySelectorAll('#vars .chip').forEach(a => a.classList.toggle('on', a.dataset.v === VAR));
-const POSE_CN = {reading: '看书', ready: '收拢', up: '抬头', sway: '侧摆', dip: '低头', toss: '甩头', bow: '鞠躬'};
+const POSE_CN = {reading: '看书', ready: '收拢', up: '抬头', sway: '侧摆', dip: '低头', toss: '甩头', bow: '鞠躬', high: '抬高看书'};
 const INFO_B = [
   [/^P_turntable/, '转台（左右两半）', '方案 2：圆角方 103×110。里面装 3 个 STS3215：肘、腕舵机竖着放在前后两侧，肩舵机在右边“耳朵”里直接带下臂；左边小立柱撑住肩轴。'],
   [/^P_lower_arm/, '下臂（一体）', '方案 2：12×20 实心梁，侧放打印。下端用肩舵机的舵盘螺丝固定，上端是肘部两个 688 轴承；背面有线槽。'],
@@ -164,6 +165,26 @@ const INFO_A = [
   [/^C_servo_sts3045_j4/, 'STS3045M 腕舵机（点头）', '铝壳空心杯总线舵机，6V 堵转 6 kg·cm、额定 2 kg·cm（飞特规格书），34.8 g。装在上臂末端，关节 Ø33；只留远端一只安装耳 ⚠️。'],
   [/^C_ctrl_board/, '控制板（舵机驱动 + 降压 + 功放）', '原来在灯头里，挪到底座减轻灯头；灯头只留 ESP32-S3、摄像头、麦克风和灯板。'],
 ];
+const INFO_L = [
+  [/^P_base_lid/, '底座盖板（卡口）', '打印件。中间是 61810 轴承座。4 个 L 形钩子：放上去转 20°，钩在侧壁挂台下面，不用螺丝。'],
+  [/^P_base_shell/, '底座外壳', '打印件 PETG。Ø150×48。侧壁内有 4 个卡口挂台；电源板压在带倒扣的卡柱上，不用螺丝。'],
+  [/^P_turntable/, '转台（左右两半）', '打印件。左右两半只留 2 颗 M3，其余用 Ø3 钢销压合定位。'],
+  [/^P_lower_arm/, '下臂（左右两半）', '打印件，关节中心距 190mm。两半只留 2 颗 M3，其余用钢销。'],
+  [/^P_upper_arm/, '上臂（左右两半）', '打印件，肘轴到腕俯仰轴 180mm。末端舱里竖着装 J5 横滚舵机（LeLamp 的做法），轴沿上臂。'],
+  [/^P_wrist/, '腕件（左右两半）', '打印件。贴在 J5 横滚舵盘上（舵盘螺丝固定），上面夹着 J4 俯仰舵机。'],
+  [/^P_neck/, '腕叉', '打印件。夹住 J4 俯仰舵机，顶面平台装灯头：1 颗 M3 + 1 根销钉。'],
+  [/^P_shade_back/, '灯罩后壳', '打印件。底部是坐在腕叉上的安装块；和前壳用卡口连接，转 25° 锁紧，不用螺丝。'],
+  [/^P_shade_front/, '灯罩前壳', '打印件，Ø120。乳白前板缩进罩口 3 mm：侧面看不到灯珠、不刺眼，前板也不容易刮花。前板从前面按进去，3 个凸点卡住。'],
+  [/^C_servo_sts3215_c044/, 'STS3215-C044 总线舵机（7.4V）', '外购，1:191，经销商标堵转 27.4、额定 9 kg·cm ⚠️。肩、肘用，扛手臂重量。'],
+  [/^C_servo_sts3215_c001/, 'STS3215-C001 总线舵机（7.4V）', '外购，1:345，额定约 5 kg·cm ⚠️，LeLamp 用的同款。转台、腕横滚、腕俯仰用。'],
+  [/^C_bearing_6703/, '6703 薄型轴承', '17×23×4，肩、肘、腕俯仰关节的被动侧。'],
+  [/^C_buck_board/, '电源板', '12V 5A 进：7.4V 降压（峰值 ≥10A ⚠️）给 5 个舵机；保险丝、防反接、2200µF 电容扛舵机瞬间电流。'],
+  [/^C_amp_board/, '功放板 MAX98357A', 'I2S 数字功放，信号从灯头的 ESP32-S3 沿手臂下来。'],
+  [/^C_esp32s3/, 'ESP32-S3 主控', 'N16R8。替代 LeLamp 的树莓派：对话、听节拍、摄像头、灯光，并直接驱动舵机总线（串口半双工）。'],
+  [/^C_led_ring/, '环形 COB 灯板', '双色温，恒流驱动做在主控板上，从 7.4V 取电 ⚠️。'],
+  [/^C_diffuser/, '乳白前板', '乳白 PC，缩进罩口 3 mm。'],
+  [/^C_horn/, '舵盘', '舵机附带。'],
+];
 const INFO = [
   [/^P_base_shell/, '底座外壳', '打印件 PETG。Ø150×48，下沿一圈出声孔，里面装 J1 舵机、喇叭、被动振膜、两块钢配重和电源板，底面是整圈硅胶脚垫。'],
   [/^P_base_lid/, '底座盖板', '打印件。中间是 61810 薄壁轴承座，转台压在轴承内圈上转动。'],
@@ -202,7 +223,7 @@ const INFO = [
   [/^C_dc_jack/, 'DC 插座', '12V 5A 适配器。'],
   [/^C_foot_ring/, '环形硅胶脚垫', '整圈接触桌面，比 4 个脚垫更稳。'],
 ];
-const info = n => { for (const [re, t, d] of [...(VAR === 'B2' ? [...INFO_B2, ...INFO_B] : VAR === 'B' ? INFO_B : (VAR === 'A' || VAR === 'A190') ? INFO_A : []), ...INFO]) if (re.test(n)) return [t, d]; return [n, '']; };
+const info = n => { for (const [re, t, d] of [...(VAR === 'A190' ? INFO_L : VAR === 'B2' ? [...INFO_B2, ...INFO_B] : VAR === 'B' ? INFO_B : (VAR === 'A' || VAR === 'A190') ? INFO_A : []), ...INFO]) if (re.test(n)) return [t, d]; return [n, '']; };
 
 // ---------------------------------------------------------------- 场景
 const fig = $('#fig');
@@ -284,12 +305,10 @@ async function loadAll() {
   // 运动链：每个关节 = 平移（固定）+ 旋转（关节角）
   const J = (parent, child, t, axis) => { const g = new THREE.Group(); g.position.set(...t); parent.add(g); g.add(F[child]); return {g, axis}; };
   ROOT.add(F.base);
-  JOINT.j1 = J(F.base, 'turntable', [0, 0, 0], 'z');
-  JOINT.j2 = J(F.turntable, 'lower', [0, 0, meta.J2_Z], 'x');
-  JOINT.j3 = J(F.lower, 'upper', [0, 0, meta.L1], 'x');
-  JOINT.j4 = J(F.upper, 'wrist', [0, 0, meta.L2], 'x');
-  JOINT.j5 = J(F.wrist, 'neck', [0, 0, meta.LW], 'z');
-  JOINT.j6 = J(F.neck, 'head', [0, meta.YH, meta.Z6], 'y');
+  const chain = meta.chain || [['j1', 'base', 'turntable', [0, 0, 0], 'z'], ['j2', 'turntable', 'lower', [0, 0, meta.J2_Z], 'x'],
+    ['j3', 'lower', 'upper', [0, 0, meta.L1], 'x'], ['j4', 'upper', 'wrist', [0, 0, meta.L2], 'x'],
+    ['j5', 'wrist', 'neck', [0, 0, meta.LW], 'z'], ['j6', 'neck', 'head', [0, meta.YH, meta.Z6], 'y']];
+  for (const [k, par, ch, t, axis] of chain) JOINT[k] = J(F[par], ch, t, axis);   // 链按父子顺序排，A190 是 LeLamp 式：先横滚 J5 再俯仰 J4
   for (const x of meta.extra || []) { F[x.name].matrixAutoUpdate = false; F.turntable.add(F[x.name]); }   // 方案 2 的连杆件（坐标在 applyQ 里算）
   let n = 0;
   await Promise.all(order.map(async fr => {
@@ -347,15 +366,24 @@ function setPose(p) { for (const k in q) q[k] = clampQ(k, p[k] ?? 0); applyQ(); 
 // ---------------------------------------------------------------- 界面
 function buildUI() {
   const jw = $('#joints');
+  Object.assign(JN, meta.jn || {});
+  if (meta.down_phi != null) $('#keepwrap').hidden = false;
   for (const k in JN) {
     const [lo, hi] = meta.limits[k];
+    if (lo === hi) continue;   // 没有这个关节（A190 去掉了 J6）
     const r = document.createElement('div'); r.className = 'row';
     r.innerHTML = `<label for="${k}">${JN[k]}</label><input id="${k}" type="range" min="${lo}" max="${hi}" step="1" value="0"><output id="o-${k}">0°</output>`;
     jw.appendChild(r);
     r.querySelector('input').oninput = e => {
-      stopDance(); const old = q[k]; q[k] = +e.target.value;
-      if (!validQ(q)) { q[k] = old; $('#warn').textContent = '再转连杆就推不动了（传动角太小），换个关节或先点一个姿态。'; }
-      else $('#warn').textContent = '';
+      stopDance(); const old = {...q}; q[k] = +e.target.value;
+      let msg = '';
+      if (meta.down_phi != null && $('#keepdown').checked && (k === 'j2' || k === 'j3')) {   // 手腕跟着补，灯罩保持朝下
+        const want = meta.down_phi - q.j2 - q.j3, got = clampQ('j4', want);
+        q.j4 = got;
+        if (Math.abs(want - got) > 0.5) msg = `这个高度手腕转不够了，灯罩偏离竖直 ${Math.round(Math.abs(want - got))}°。`;
+      }
+      if (!validQ(q)) { Object.assign(q, old); msg = '再转连杆就推不动了（传动角太小），换个关节或先点一个姿态。'; }
+      $('#warn').textContent = msg;
       applyQ();
     };
   }
