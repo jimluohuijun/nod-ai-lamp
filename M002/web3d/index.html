@@ -49,11 +49,7 @@ a.chip{display:inline-flex;align-items:center;text-decoration:none}
   <h1>M002 跳舞台灯 · 3D 结构</h1>
   <p id="vdesc"></p>
   <div class="vars" id="vars">
-    <a class="chip" data-v="B2" href="?v=B2">选定方案（方案 2 重做）</a>
-    <a class="chip" data-v="A" href="?v=A">方案 1 + 小腕关节</a>
     <a class="chip" data-v="A190" href="?v=A190">方案 1 加长版 · LeLamp 底子</a>
-    <a class="chip" data-v="v0" href="?v=v0">结构 v0</a>
-    <a class="chip" data-v="B" href="?v=B">方案 2 旧版（顶面开槽）</a>
   </div>
 </div>
 <div class="main">
@@ -107,7 +103,7 @@ const $ = s => document.querySelector(s);
 const status = $('#status');
 const D = Math.PI / 180;
 const JN = {j1: 'J1 转台', j2: 'J2 肩', j3: 'J3 肘', j4: 'J4 腕·点头', j5: 'J5 灯头左右转', j6: 'J6 歪头'};
-const VAR = ['v0', 'A', 'A190', 'B', 'B2'].includes(new URLSearchParams(location.search).get('v')) ? new URLSearchParams(location.search).get('v') : 'B2';
+const VAR = 'A190';   // 只留方案 1 加长版（其余中间稿 12-10 撤下）
 const MD = VAR === 'v0' ? 'm' : 'm_' + VAR;
 const VDESC = {
   v0: '结构 v0：6 个总线舵机关节，舵机都装在关节里。摄像头藏在灯罩中心的乳白小圆片后面。拖动滑杆让它动，或者点“跳舞”。',
