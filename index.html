@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nod 点点 · AI 桌面台灯</title>
+<title>AI 桌面台灯 · A001 / M002</title>
 <style>
   body{margin:0;font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;background:#f5f5f7;color:#1d1d1f}
   header{padding:56px 24px 24px;text-align:center}
@@ -21,61 +21,17 @@
 </head>
 <body>
 <header>
-  <h1>AI 桌面台灯 · A001 / M002</h1>
-  <p class="sub">A001 Nod 点点：屏幕 + 吉祥物学习台灯（v1.1）· M002：无屏幕、会跟着音乐跳舞的台灯（方案 1 加长版）</p>
-  <a class="btn" href="M002/web3d/">M002 3D 模型（可跳舞）</a> <a class="btn" href="web3d/">A001 3D 模型</a>
+  <h1>AI 桌面台灯</h1>
+  <p class="sub">两款独立的台灯项目，点开查看各自的方案</p>
+  
 </header>
-
-<h2 id="m002">M002 · 跳舞台灯（无屏幕，5 个总线舵机关节）</h2>
-<p style="max-width:1200px;margin:0 auto 14px;padding:0 24px;color:#6e6e73">方案 1 加长版 · LeLamp 底子：跟着音乐跳舞，摄像头藏在灯罩中心的乳白前板后面；原型 3D 打印。<a href="M002/web3d/">3D 网页（可跳舞）</a> · <a href="https://github.com/jimluohuijun/nod-ai-lamp/blob/main/M002/M002_方案1加长版_v0.md">设计说明</a> · <a href="https://github.com/jimluohuijun/nod-ai-lamp/blob/main/M002/M002_BOM_方案1加长版.md">BOM</a> · <a href="https://github.com/jimluohuijun/nod-ai-lamp/blob/main/M002/M002_打印说明_方案1加长版.md">打印和组装</a> · <a href="https://github.com/jimluohuijun/nod-ai-lamp/blob/main/M002/M002_电机替换评估.md">电机替换评估</a> · <a href="https://github.com/jimluohuijun/nod-ai-lamp/blob/main/M002/M002_外形设计说明_v0.md">外形说明</a></p>
-<div class="grid">
-  <figure><a href="M002/装配渲染/方案1加长版/01_主视觉.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/01_主视觉.png" alt="主视觉"></a><figcaption>主视觉 · 傍晚书桌</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/03_舞蹈姿态.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/03_舞蹈姿态.png" alt="舞蹈姿态"></a><figcaption>舞蹈姿态</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/02_三视图_正侧背.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/02_三视图_正侧背.png" alt="正 / 侧 / 背"></a><figcaption>正 / 侧 / 背</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/15_尺寸和关节范围.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/15_尺寸和关节范围.png" alt="外形尺寸和关节活动范围"></a><figcaption>外形尺寸和关节活动范围</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/05_整机剖切.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/05_整机剖切.png" alt="整机剖切 · 5 个舵机"></a><figcaption>整机剖切 · 5 个舵机</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/14_灯头爆炸图.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/14_灯头爆炸图.png" alt="灯头爆炸图"></a><figcaption>灯头爆炸图</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/13_接线图.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/13_接线图.png" alt="接线图"></a><figcaption>接线图</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/12_组装步骤.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/12_组装步骤.png" alt="组装步骤"></a><figcaption>组装步骤</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/10_喇叭位置.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/10_喇叭位置.png" alt="喇叭位置"></a><figcaption>喇叭位置</figcaption></figure>
-  <figure><a href="M002/装配渲染/方案1加长版/11_打印摆放和支撑.png"><img loading="lazy" src="M002/装配渲染/方案1加长版/11_打印摆放和支撑.png" alt="3D 打印摆放和支撑"></a><figcaption>3D 打印摆放和支撑</figcaption></figure>
+<style>.cards{max-width:1000px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px}
+.card{background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.06);text-decoration:none;color:inherit}
+.card img{width:100%;display:block}.card div{padding:18px 22px}.card h3{margin:0 0 6px;font-size:22px}.card p{margin:0;color:#6e6e73;font-size:15px}</style>
+<div class="cards">
+  <a class="card" href="M002/"><img src="M002/装配渲染/01_主视觉.png" alt="M002"><div><h3>M002 · 跳舞台灯</h3><p>无屏幕，5 个总线舵机，跟着音乐跳舞。方案 1 加长版，含 BOM、打印和组装说明、3D 网页。</p></div></a>
+  <a class="card" href="A001/"><img src="A001/效果图/装配渲染/01_整机.png" alt="A001"><div><h3>A001 · Nod 点点</h3><p>带屏幕和吉祥物「点点」的学习台灯 v1.1：陪伴、讲题、练英语口语。含结构方案、3D 网页、效果图。</p></div></a>
 </div>
-
-<h2>A001 · Nod 点点（屏幕 + 吉祥物）</h2>
-<h2>吉祥物「点点」· 屏幕桌宠</h2>
-<p style="max-width:1200px;margin:0 auto 14px;padding:0 24px;color:#6e6e73">常驻台灯屏幕的电子宠物：陪伴、讲题、练英语口语。<a href="https://github.com/jimluohuijun/nod-ai-lamp/blob/main/Nod_桌宠与学习功能设计_v1.md">设计说明</a></p>
-<div class="grid">
-  <figure><a href="效果图/吉祥物/01_设定图.png"><img loading="lazy" src="效果图/吉祥物/01_设定图.png" alt="三视图设定"></a><figcaption>三视图设定</figcaption></figure>
-  <figure><a href="效果图/吉祥物/02_表情动作.png"><img loading="lazy" src="效果图/吉祥物/02_表情动作.png" alt="对话中的 8 个状态"></a><figcaption>对话中的 8 个状态</figcaption></figure>
-  <figure><a href="效果图/吉祥物/03_上屏效果.png"><img loading="lazy" src="效果图/吉祥物/03_上屏效果.png" alt="在台灯屏幕上"></a><figcaption>在台灯屏幕上</figcaption></figure>
-  <figure><a href="效果图/吉祥物/04_日常桌宠.png"><img loading="lazy" src="效果图/吉祥物/04_日常桌宠.png" alt="12 个日常桌宠动作"></a><figcaption>12 个日常桌宠动作</figcaption></figure>
-  <figure><a href="效果图/吉祥物/05_表情表.png"><img loading="lazy" src="效果图/吉祥物/05_表情表.png" alt="16 个表情"></a><figcaption>16 个表情</figcaption></figure>
-  <figure><a href="效果图/吉祥物/06_讲题模式.png"><img loading="lazy" src="效果图/吉祥物/06_讲题模式.png" alt="讲题模式"></a><figcaption>讲题模式</figcaption></figure>
-  <figure><a href="效果图/吉祥物/07_英语口语.png"><img loading="lazy" src="效果图/吉祥物/07_英语口语.png" alt="英语口语练习"></a><figcaption>英语口语练习</figcaption></figure>
-</div>
-
-<h2>装配渲染</h2>
-<div class="grid">
-  <figure><a href="效果图/装配渲染/01_整机.png"><img loading="lazy" src="效果图/装配渲染/01_整机.png" alt="整机"></a><figcaption>整机 · 倾听姿态</figcaption></figure>
-  <figure><a href="效果图/装配渲染/02_侧面讲题.png"><img loading="lazy" src="效果图/装配渲染/02_侧面讲题.png" alt="侧面"></a><figcaption>侧面 · 低头看书本，5 个关节</figcaption></figure>
-  <figure><a href="效果图/装配渲染/03_爆炸图.png"><img loading="lazy" src="效果图/装配渲染/03_爆炸图.png" alt="爆炸图"></a><figcaption>爆炸图 · 半壳、舵机、轴承、底座电子</figcaption></figure>
-  <figure><a href="效果图/装配渲染/04_剖切.png"><img loading="lazy" src="效果图/装配渲染/04_剖切.png" alt="剖切"></a><figcaption>剖切 · 舵机安装与关节走线</figcaption></figure>
-  <figure><a href="效果图/装配渲染/05_灯头拆解.png"><img loading="lazy" src="效果图/装配渲染/05_灯头拆解.png" alt="灯头拆解"></a><figcaption>灯头拆解 · 屏幕、主板、雷达、俯拍摄像头、LED</figcaption></figure>
-  <figure><a href="效果图/装配渲染/06_底座内部.png"><img loading="lazy" src="效果图/装配渲染/06_底座内部.png" alt="底座内部"></a><figcaption>底座内部 · 电源、喇叭、配重、走线</figcaption></figure>
-  <figure><a href="效果图/装配渲染/07_屏幕点点.png"><img loading="lazy" src="效果图/装配渲染/07_屏幕点点.png" alt="屏幕点点"></a><figcaption>3.5 寸屏里的点点 · 正面没有摄像头</figcaption></figure>
-  <figure><a href="效果图/装配渲染/08_俯拍镜头与滑盖.png"><img loading="lazy" src="效果图/装配渲染/08_俯拍镜头与滑盖.png" alt="俯拍镜头与滑盖"></a><figcaption>底面 · 俯拍镜头、隐私滑盖、指示灯</figcaption></figure>
-</div>
-
-<h2>概念效果图</h2>
-<div class="grid">
-  <figure><a href="效果图/01_hero_34.png"><img loading="lazy" src="效果图/01_hero_34.png" alt=""></a><figcaption>3/4 主视</figcaption></figure>
-  <figure><a href="效果图/02_front.png"><img loading="lazy" src="效果图/02_front.png" alt=""></a><figcaption>正面</figcaption></figure>
-  <figure><a href="效果图/03_side.png"><img loading="lazy" src="效果图/03_side.png" alt=""></a><figcaption>侧面</figcaption></figure>
-  <figure><a href="效果图/04_rear.png"><img loading="lazy" src="效果图/04_rear.png" alt=""></a><figcaption>背面</figcaption></figure>
-  <figure><a href="效果图/05_scene_homework.png"><img loading="lazy" src="效果图/05_scene_homework.png" alt=""></a><figcaption>使用场景 · 陪写作业</figcaption></figure>
-  <figure><a href="效果图/06_detail_head.png"><img loading="lazy" src="效果图/06_detail_head.png" alt=""></a><figcaption>灯头细节</figcaption></figure>
-  <figure><a href="效果图/07_colors.png"><img loading="lazy" src="效果图/07_colors.png" alt=""></a><figcaption>配色</figcaption></figure>
-</div>
-<footer>电子件尺寸为按常见规格估算，元器件到货后实测修正。</footer>
+<footer>两个项目互不依赖，文件分别在 A001/ 和 M002/ 文件夹。</footer>
 </body>
 </html>
