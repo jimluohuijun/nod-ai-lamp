@@ -55,7 +55,7 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
 <body>
 <div class="top">
   <h1>Nod 点点 · 结构拆解</h1>
-  <p>v3 结构：软糖方盒灯头（可快换）、两层加厚底座、4 颗 12 V 舵机，正面没有摄像头。图纸阶段，还没打样。点任意零件看规格和安装方式。</p>
+  <p>v3 结构：3 款可快换灯头、两层加厚底座（上层可左右旋转）、4 颗 12 V 舵机，正面没有摄像头。图纸阶段，还没打样。点任意零件看规格和安装方式。</p>
 </div>
 <div class="main">
   <div class="fig" id="fig" aria-label="台灯 3D 结构，可拖动旋转">
@@ -73,6 +73,16 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
     <div class="box" id="card">
       <h3>点一个零件</h3>
       <p class="sub">在 3D 图里点击，或从下面的零件清单里选。</p>
+    </div>
+    <div class="box">
+      <h2>灯头（可快换）</h2>
+      <div class="chips" id="heads"><button class="chip on" data-h="box">软糖方盒</button><button class="chip" data-h="mask">面罩款</button><button class="chip" data-h="wing">飞翼款</button></div>
+    </div>
+    <div class="box">
+      <h2>底座旋转</h2>
+      <div class="row"><label for="turn">左右转</label><input id="turn" type="range" min="-90" max="90" step="1" value="0"><output id="o-turn">0°</output></div>
+      <button class="chip" id="spin">自动转</button>
+      <p class="note">上层转台带着手臂和灯头转，下层不动。左右各约 90° ⚠️，由走线余量决定，固件限位。</p>
     </div>
     <div class="box">
       <h2>拆解与剖切</h2>
@@ -375,13 +385,13 @@ const INFO = {
  "C_servo_turntable": [
     "J2 肩舵机",
     "飞特 ST-3215-C047 · 12 V · 堵转 30 kg·cm",
-    "抬起整条手臂。看书姿态约 7.7 kg·cm ⚠️，额定 10。",
+    "抬起整条手臂。看书姿态约 7.7 kg·cm（软糖方盒款）⚠️，额定 10。",
     "4 颗 M2×6 锁在肩座里。"
  ],
  "C_servo_lower": [
     "J3 肘舵机",
     "飞特 ST-3215-C047 · 12 V · 堵转 30 kg·cm",
-    "抬起上臂和灯头。看书姿态约 8.6 kg·cm ⚠️，额定 10，余量小。",
+    "抬起上臂和灯头。看书姿态约 8.6 kg·cm（软糖方盒款）⚠️，额定 10，余量小。",
     "4 颗 M2×6 锁在下臂上端。"
  ],
  "C_servo_upper": [
@@ -451,16 +461,131 @@ const INFO = {
     "在灯头里。"
  ]
 };
-const infoKey = n => { if (!n) return null; let best = null; for (const k in INFO) if (n.startsWith(k) && (!best || k.length > best.length)) best = k; return best; };
+const OVR = {
+ "mask": {
+  "P_head_top": [
+   "灯头上壳",
+   "外壳件 · PC/ABS 白 · 注塑",
+   "灯头的上半个外壳，里面有固定支架和母座的螺丝柱。",
+   "和底壳用 2 颗 M2×10 合上。"
+  ],
+  "P_head_bottom": [
+   "灯头底壳",
+   "外壳件 · PC/ABS 白",
+   "底部开椭圆窗口，托住 LED 板、摄像头和扩散板。",
+   "从下面盖上，2 个卡钩扣住面罩底边。"
+  ],
+  "C_acrylic_visor": [
+   "烟灰面罩",
+   "PC 烟灰，透光率约 20% ⚠️ · 双曲面",
+   "盖住整个正面，眼睛从里面透出来。正面没有摄像头。",
+   "6 个卡钩固定。"
+  ],
+  "C_eye_glow": [
+   "点点的眼睛",
+   "屏幕显示的画面，不是实体零件",
+   "点点的表情。",
+   "由面罩后面的 3.5 寸屏显示。"
+  ],
+  "C_diffuser": [
+   "扩散板",
+   "乳白 PC · 1.5 mm · 椭圆",
+   "把 LED 的点光变成面光。",
+   "最后卡入，同时盖住螺丝。"
+  ],
+  "C_led_plate": [
+   "LED 铝基板",
+   "铝基板 1.6 · 2700–5000 K 双色温 ⚠️",
+   "阅读光，同时散热。",
+   "2 颗 M2×4 锁在底壳上。"
+  ],
+  "C_display": [
+   "3.5 寸屏",
+   "ST7796 · 480×320 SPI ⚠️",
+   "在面罩后面显示眼睛。",
+   "装在内支架前面。"
+  ],
+  "C_radar": [
+   "毫米波雷达",
+   "LD2410 级 · 24 GHz ⚠️",
+   "不拍画面就能知道有人靠近或离开。",
+   "在屏幕旁边，隔着面罩工作。"
+  ],
+  "P_head_tray": [
+   "内支架",
+   "PC + 20% 玻纤（图里用蓝色区分）",
+   "前面固定屏幕，后面固定主板。",
+   "锁在上壳里。"
+  ]
+ },
+ "wing": {
+  "P_head_top": [
+   "飞翼上壳",
+   "外壳件 · PC/ABS 白 · 注塑",
+   "整个上表面一件，中间的驼峰里装接口和电路板。",
+   "和底框用 7 颗螺丝合上，藏在扩散板下面。"
+  ],
+  "P_head_bottom": [
+   "飞翼底框",
+   "外壳件 · PC/ABS 白",
+   "外圈边框和尾部吊舱，托住 LED 板和扩散板。",
+   "从下面拧螺丝。"
+  ],
+  "C_acrylic_window": [
+   "驾驶舱窗",
+   "烟灰 PC，透光率约 20% ⚠️",
+   "眼睛从这里透出来。",
+   "后边 2 片舌头先插入，其余 3 边用弹性臂扣住。"
+  ],
+  "C_eye_glow": [
+   "点点的眼睛",
+   "点阵显示的画面，不是实体零件",
+   "点点的表情。",
+   "由驾驶舱窗后面的点阵显示。"
+  ],
+  "C_eye_matrix": [
+   "眼睛点阵",
+   "8×8 LED 点阵 ×2 ⚠️",
+   "显示眼睛。",
+   "在驾驶舱窗后面，2 颗 M2×6。"
+  ],
+  "C_mcu_board": [
+   "灯头小板",
+   "低成本 MCU + 身份卡 ⚠️",
+   "告诉灯身装的是哪款灯头，并控制眼睛和灯光。",
+   "2 颗 M2×6 挂在驼峰里。"
+  ],
+  "C_led_driver": [
+   "LED 恒流驱动",
+   "12 V 输入，双路调光 ⚠️",
+   "给 LED 供电，调亮度和色温。",
+   "2 颗 M2×6 挂在驼峰里。"
+  ],
+  "C_diffuser": [
+   "扩散板",
+   "乳白 PC · 1.5 mm · 飞翼形",
+   "三款里发光面最大，约 8 200 mm² ⚠️。",
+   "最后卡入，盖住螺丝。"
+  ],
+  "C_led_plate": [
+   "LED 铝基板",
+   "铝基板 1.6 · 2700–5000 K 双色温 ⚠️",
+   "阅读光，同时散热。",
+   "3 颗 M2×4 锁在底框上。"
+  ]
+ }
+};
+let kind = 'box';   // 当前灯头
+const info = k => (OVR[kind] || {})[k] || INFO[k];
+const infoKey = n => { if (!n) return null; let best = null; for (const k in {...INFO, ...OVR[kind]}) if (n.startsWith(k) && (!best || k.length > best.length)) best = k; return best; };
 const layerOf = n => n.startsWith('P_') ? 'P' : n.startsWith('C_wire') ? 'W' : /^C_(servo|bearing|horn|screw|idle|spring|standoff)/.test(n) ? 'S' : 'E';
 
-const EXP = n => meta.explode[n] || [0, 0, 0];   // 爆炸位移由 CAD 脚本给出
+const EXP = n => meta.heads[kind].explode[n] || [0, 0, 0];   // 爆炸位移由 CAD 脚本给出
 const JOINTS = [['j1', '底座', -90, 90], ['j2', '肩', -90, 53], ['j3', '肘', -125, 125], ['j4', '腕', -180, 0]];   // 固件软限位 ⚠️
-const POSE = {reading: {j1: 0, j2: 4.2, j3: -53.8, j4: -130.4}, listen: {j1: 0, j2: 31.8, j3: -90.3, j4: -121.5},
-  low: {j1: 0, j2: 20.4, j3: -84.6, j4: -115.8}, stretch: {j1: 0, j2: 0, j3: -60, j4: -120}};
+let POSE = {reading: {j1: 0, j2: 4.2, j3: -53.8, j4: -130.4}};   // 加载后换成当前灯头的姿态
 const T = {...POSE.reading}, P = {...T};
 $('#joints').innerHTML = JOINTS.map(([k, n, a, b]) => `<div class="row"><label for="${k}">${n}</label><input id="${k}" type="range" min="${a}" max="${b}" step="0.1" value="${T[k]}"><output id="o-${k}">${Math.round(T[k])}°</output></div>`).join('');
-const syncUI = () => { for (const [k] of JOINTS) { $('#' + k).value = T[k]; $('#o-' + k).textContent = Math.round(T[k]) + '°'; } };
+const syncUI = () => { for (const [k] of JOINTS) { $('#' + k).value = T[k]; $('#o-' + k).textContent = Math.round(T[k]) + '°'; } $('#turn').value = T.j1; $('#o-turn').textContent = Math.round(T.j1) + '°'; };
 
 const fig = $('#fig'), status = $('#status');
 const R = new THREE.WebGLRenderer({antialias: true, alpha: true});
@@ -492,6 +617,9 @@ const MAT = [
   [/^P_.*_R$/, {color: 0xe9eaea, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.6}],
   [/^P_/, {color: 0xf3f3f1, roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.6}],
   [/^C_acrylic_face/, {color: 0x060607, roughness: 0.12, clearcoat: 0.6, clearcoatRoughness: 0.1}],
+  [/^C_acrylic_(visor|window)/, {color: 0x08080a, roughness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.08}],
+  [/^C_eye_glow/, {color: 0x2a2620, roughness: 0.5, emissive: 0xffe9c4, emissiveIntensity: 0}],
+  [/^C_eye_matrix|^C_mcu_board/, {color: 0x18191b, roughness: 0.35, clearcoat: 0.5}], [/^C_led_driver/, {color: 0x1d3f86, roughness: 0.35, clearcoat: 0.5}],
   [/^C_eye_amber/, {color: 0x2a1200, roughness: 0.5, emissive: 0xff8a00, emissiveIntensity: 0}],
   [/^C_touch_pad|^C_horn_cap/, {color: 0xd3d5d9, metalness: 1, roughness: 0.34}],
   [/^C_screw|^C_idle|^C_spring|^C_speaker_grille|^C_usb/, {color: 0x9a9ca1, metalness: 1, roughness: 0.32}],
@@ -513,7 +641,7 @@ const MAT = [
 ];
 const physMat = (name, src) => {
   const rule = MAT.find(([re]) => re.test(name));
-  if (rule) { const m = new THREE.MeshPhysicalMaterial(rule[1]); m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); m.userData.lit = /cob/.test(name) ? 2.2 : /^C_eye/.test(name) ? 1.15 : 0; return m; }
+  if (rule) { const m = new THREE.MeshPhysicalMaterial(rule[1]); m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); m.userData.lit = /cob/.test(name) ? 2.2 : /^C_eye_(amber|glow)/.test(name) ? 1.15 : 0; return m; }
   const m = new THREE.MeshPhysicalMaterial({color: src.color.clone(), roughness: 0.4, clearcoat: /pcb|esp|pca|mos|buck|amp|mic|bh1750|ttp|power/i.test(name) ? 0.6 : 0.1, clearcoatRoughness: 0.3});
   return m;
 };
@@ -528,20 +656,42 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3box')).json();
+  meta = await (await fetch('m/meta.json?v=3h')).json();
+  POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
-  const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'];
+  const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + fr + '.glb?v=3box'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3h'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
-    for (const child of [...root.children]) { holder.add(child); reg(child, child.name, fr); }
+    for (const child of [...root.children]) { const onBase = child.name === 'C_servo_horn_j1';   // J1 舵盘锁在底座上，不跟转台转
+      (onBase ? G.base : holder).add(child); reg(child, child.name, fr); }
     done++; status.textContent = `正在加载模型… ${done}/6`; res();
   }, rej)))));
   G.head.position.set(0, -meta.head_yback, -meta.head_zc);
   setupLamp();
   status.textContent = ''; buildList(); applyPose(); applyLayers(); window.__ready = true;
+};
+
+// 换灯头：只换灯头模型，手臂和底座不变
+let swapping = false;
+const setHead = async k => {
+  if (!meta || swapping || k === kind) return;
+  swapping = true; status.textContent = '正在换灯头…';
+  try {
+    const q = await fetch('m/head_' + k + '.glb?v=3h'); if (!q.ok) throw new Error(q.status);
+    const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
+    for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
+    kind = k; const root = g.scene.children[0];
+    for (const c of [...root.children]) { G.head.add(c); reg(c, c.name, 'head'); }
+    for (const it of items) it.exp = EXP(it.name);
+    POSE = meta.heads[k].poses; const on = document.querySelector('#poses .chip.on'); const j1 = T.j1; if (on) Object.assign(T, POSE[on.dataset.p], {j1}); syncUI();
+    placeLamp(); applyLamp(); select(null); buildList(); applyPose(); applyLayers(); applyXray(); applyClip();
+    document.querySelectorAll('#heads .chip').forEach(c => c.classList.toggle('on', c.dataset.h === k)); history.replaceState(null, '', '#' + k);
+    status.textContent = '';
+  } catch (e) { status.textContent = '灯头加载失败：' + e.message; }
+  swapping = false;
 };
 
 const applyPose = () => {
@@ -570,10 +720,12 @@ const applyClip = () => {
 
 // 灯光：COB 发光 + 向下的聚光 + 屏幕上的点点
 let lampOn = true; const spot = new THREE.SpotLight(0xfff1dc, 0, 900, 0.95, 0.65, 1.2);
-const setupLamp = () => {
-  const [ly, lz] = meta.light;   // 发光面中心（灯头坐标，+z 朝下）
+const placeLamp = () => {
+  const [ly, lz] = meta.heads[kind].light;   // 发光面中心（灯头坐标，+z 朝下）
   spot.position.set(0, ly, lz); spot.target.position.set(0, ly, lz + 400); 
-  G.head.add(spot, spot.target);
+};
+const setupLamp = () => {
+  placeLamp(); G.head.add(spot, spot.target);
   applyLamp();
 };
 const applyLamp = () => {
@@ -590,7 +742,7 @@ const select = key => {
   for (const it of items) it.obj.traverse(o => { if (o.isMesh) { const m = o.material; if (!m.userData.e0) m.userData.e0 = [m.emissive.clone(), m.emissiveIntensity];
     if (it.key === key) { m.emissive.copy(hl); m.emissiveIntensity = 0.45; } else { m.emissive.copy(m.userData.e0[0]); m.emissiveIntensity = m.userData.lit ? (lampOn ? m.userData.lit : 0) : m.userData.e0[1]; } } });
   document.querySelectorAll('#list button').forEach(b => b.classList.toggle('on', b.dataset.k === key));
-  const f = INFO[key]; const card = $('#card');
+  const f = info(key); const card = $('#card');
   if (!f) { card.innerHTML = '<h3>点一个零件</h3><p class="sub">在 3D 图里点击，或从下面的零件清单里选。</p>'; return; }
   card.innerHTML = '';
   const h = document.createElement('h3'); h.textContent = f[0];
@@ -606,10 +758,10 @@ const GROUPS = [['外壳件', 'P'], ['舵机、轴承、螺丝', 'S'], ['电子�
 const buildList = () => {
   const seen = new Set(); const by = {P: [], S: [], E: [], W: []};
   for (const it of items) if (it.key && !seen.has(it.key)) { seen.add(it.key); by[layerOf(it.key)].push(it.key); }
-  const ord = Object.keys(INFO); for (const k in by) by[k].sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
+  const ord = Object.keys({...INFO, ...OVR[kind]}); for (const k in by) by[k].sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
   const L = $('#list'); L.innerHTML = '';
   for (const [g, l] of GROUPS) { const t = document.createElement('div'); t.className = 'g'; t.textContent = g; L.append(t);
-    for (const k of by[l]) { const b = document.createElement('button'); b.dataset.k = k; b.textContent = INFO[k][0]; b.onclick = () => select(k); L.append(b); } }
+    for (const k of by[l]) { const b = document.createElement('button'); b.dataset.k = k; b.textContent = info(k)[0]; b.onclick = () => select(k); L.append(b); } }
 };
 
 // 相机
@@ -645,9 +797,13 @@ fig.addEventListener('wheel', e => { e.preventDefault(); radT = Math.min(2200, M
 $('#views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; [thT, phT] = VIEWS[b.dataset.v]; refit();
   document.querySelectorAll('#views .chip').forEach(c => c.classList.toggle('on', c === b)); });
 
-$('#poses').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; Object.assign(T, POSE[b.dataset.p]); syncUI();
+$('#poses').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; stopSpin(); Object.assign(T, POSE[b.dataset.p], {j1: T.j1}); syncUI();
   document.querySelectorAll('#poses .chip').forEach(c => c.classList.toggle('on', c === b)); });
-for (const [k] of JOINTS) $('#' + k).addEventListener('input', e => { T[k] = +e.target.value; syncUI(); document.querySelectorAll('#poses .chip').forEach(c => c.classList.remove('on')); });
+let spin = 0; const stopSpin = () => { spin = 0; $('#spin').classList.remove('on'); $('#spin').textContent = '自动转'; };
+$('#turn').addEventListener('input', e => { stopSpin(); T.j1 = +e.target.value; syncUI(); });
+$('#spin').addEventListener('click', () => { if (spin) { stopSpin(); return; } spin = performance.now() - Math.asin(Math.max(-1, Math.min(1, T.j1 / 90))) * 1800; $('#spin').classList.add('on'); $('#spin').textContent = '停止'; });
+$('#heads').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) setHead(b.dataset.h); });
+for (const [k] of JOINTS) $('#' + k).addEventListener('input', e => { stopSpin(); T[k] = +e.target.value; syncUI(); document.querySelectorAll('#poses .chip').forEach(c => c.classList.remove('on')); });
 $('#exp').addEventListener('input', () => { $('#o-exp').textContent = $('#exp').value + '%'; applyLayers(); applyPose(); refit(); });
 for (const id of ['l-P', 'l-S', 'l-E', 'l-W']) $('#' + id).addEventListener('change', applyLayers);
 $('#xray').addEventListener('change', applyXray); $('#lamp').addEventListener('change', applyLamp);
@@ -661,6 +817,7 @@ const tick = now => {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const k = reduce ? 1 : 1 - Math.exp(-dt * 6);
   let moving = false;
+  if (spin) { T.j1 = 90 * Math.sin((now - spin) / 1800); syncUI(); }
   for (const key of ['j1', 'j2', 'j3', 'j4']) { const d = T[key] - P[key]; if (Math.abs(d) > 0.01) { P[key] += d * k; moving = true; } }
   if (moving) applyPose();
   const ok = reduce ? 1 : 1 - Math.exp(-dt * 8);
@@ -670,6 +827,7 @@ const tick = now => {
 };
 requestAnimationFrame(tick);
 window.__api = {dbg: () => ({tgt: tgtT.toArray(), rad: radT, th: thT, ph: phT}), target: (x, y, z) => tgtT.set(x, y, z), select, T, applyPose, set: (o) => { Object.assign(T, o); syncUI(); }, view: (a, b, r) => { thT = a; phT = b; radT = r; }};
+const h0 = location.hash.slice(1); if (OVR[h0]) { kind = h0; document.querySelectorAll('#heads .chip').forEach(c => c.classList.toggle('on', c.dataset.h === h0)); }
 if (window.THREE && THREE.GLTFLoader) loadAll().catch(err => { status.textContent = '模型加载失败：' + err.message; });
 else status.textContent = '3D 库没有加载成功，请刷新页面重试。';
 }
