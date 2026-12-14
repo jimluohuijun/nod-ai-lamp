@@ -14,7 +14,7 @@
 | 3.5 寸屏显示眼睛，带俯拍摄像头和雷达，约 218 g ⚠️ | 点阵屏显示眼睛，纯照明，约 158 g ⚠️ |
 
 - **项目页**：https://jimluohuijun.github.io/nod-ai-lamp/A001/
-- **3D 网页**（可旋转、爆炸拆解、剖切、开灯；还是 v1.1 旧版模型）：https://jimluohuijun.github.io/nod-ai-lamp/A001/web3d/
+- **3D 网页**（可旋转、爆炸拆解、剖切、开灯；v3 软糖方盒款）：https://jimluohuijun.github.io/nod-ai-lamp/A001/web3d/
 
 ## 文档
 
