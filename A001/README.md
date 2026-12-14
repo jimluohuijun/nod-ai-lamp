@@ -13,8 +13,12 @@
 | ![面罩款](效果图/v3_面罩/05_开灯看书.jpg) | ![飞翼款](效果图/v3_飞翼灯头/05_开灯看书.jpg) |
 | 3.5 寸屏显示眼睛，带俯拍摄像头和雷达，约 218 g ⚠️ | 点阵屏显示眼睛，纯照明，约 158 g ⚠️ |
 
+不用时可以自己收拢，从高约 48 cm 收到约 31 cm ⚠️：
+
+![收拢姿态](效果图/v3_收拢/01_软糖方盒款.jpg)
+
 - **项目页**：https://jimluohuijun.github.io/nod-ai-lamp/A001/
-- **3D 网页**（v3 三款灯头可切换，底座可左右转，可爆炸拆解、剖切、开灯）：https://jimluohuijun.github.io/nod-ai-lamp/A001/web3d/
+- **3D 网页**（v3 三款灯头可切换，底座可左右转，可收拢，可爆炸拆解、剖切、开灯）：https://jimluohuijun.github.io/nod-ai-lamp/A001/web3d/
 
 ## 文档
 

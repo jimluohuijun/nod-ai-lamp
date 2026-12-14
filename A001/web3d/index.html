@@ -103,10 +103,10 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
       <h2>姿态</h2>
       <div class="chips" id="poses">
         <button class="chip on" data-p="reading">看书</button><button class="chip" data-p="listen">听讲</button>
-        <button class="chip" data-p="low">低位</button><button class="chip" data-p="stretch">伸展</button>
+        <button class="chip" data-p="low">低位</button><button class="chip" data-p="stretch">伸展</button><button class="chip" data-p="fold">收拢</button>
       </div>
       <details style="margin-top:8px"><summary>单独调关节</summary><div id="joints"></div><p class="note">滑杆按单个关节的限位 ⚠️，没有限制组合姿态：有些组合会碰到桌面或底座，实机由固件禁止。</p></details>
-      <p class="note">出光面离桌：<b id="hgt">—</b></p>
+      <p class="note"><span id="hgt-l">出光面离桌：</span><b id="hgt">—</b></p>
     </div>
     <div class="box">
       <h2>零件清单</h2>
@@ -656,12 +656,12 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3h')).json();
+  meta = await (await fetch('m/meta.json?v=3f')).json();
   POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
   const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3h'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3f'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
@@ -680,7 +680,7 @@ const setHead = async k => {
   if (!meta || swapping || k === kind) return;
   swapping = true; status.textContent = '正在换灯头…';
   try {
-    const q = await fetch('m/head_' + k + '.glb?v=3h'); if (!q.ok) throw new Error(q.status);
+    const q = await fetch('m/head_' + k + '.glb?v=3f'); if (!q.ok) throw new Error(q.status);
     const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
     for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
     kind = k; const root = g.scene.children[0];
@@ -703,7 +703,9 @@ const applyPose = () => {
   G.neck.position.set(0, 0, meta.L2 + 40 * e); G.neck.rotation.x = P.j4 * D;
   G.headPivot.position.set(0, meta.head_yback, meta.head_zc + 30 * e); 
   for (const it of items) it.obj.position.set(it.base.x + it.exp[0] * e, it.base.y + it.exp[1] * e, it.base.z + it.exp[2] * e);
-  scene.updateMatrixWorld(true); $('#hgt').textContent = e > 0.005 ? '—' : (spot.getWorldPosition(new THREE.Vector3()).y / 10).toFixed(1) + ' cm';
+  scene.updateMatrixWorld(true); const folded = Math.abs(P.j2 + P.j3 + P.j4 + 180) > 60;   // 灯头没朝下时，离桌高度没有意义
+  $('#hgt-l').textContent = !folded ? '出光面离桌：' : P.j2 + P.j3 + P.j4 < -270 && P.j3 < -115 ? '收拢后约高 31 × 深 25 cm ⚠️，自动关灯' : '灯头没朝下';
+  $('#hgt').textContent = folded ? '' : e > 0.005 ? '—' : (spot.getWorldPosition(new THREE.Vector3()).y / 10).toFixed(1) + ' cm';
 };
 const applyLayers = () => {
   for (const it of items) { const on = $('#l-' + it.layer).checked; it.obj.visible = on; }
@@ -728,6 +730,9 @@ const setupLamp = () => {
   placeLamp(); G.head.add(spot, spot.target);
   applyLamp();
 };
+// 收拢时自动关灯，换到别的姿态再恢复（只恢复自动关掉的）
+let autoOff = false;
+const foldLamp = f => { const c = $('#lamp'); if (f && c.checked) { c.checked = false; autoOff = true; } else if (!f && autoOff) { c.checked = true; autoOff = false; } applyLamp(); };
 const applyLamp = () => {
   lampOn = $('#lamp').checked; spot.intensity = lampOn ? 1.6 : 0;
   for (const m of mats) if (m.userData.lit) { m.emissiveIntensity = lampOn ? m.userData.lit : 0; }
@@ -797,7 +802,7 @@ fig.addEventListener('wheel', e => { e.preventDefault(); radT = Math.min(2200, M
 $('#views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; [thT, phT] = VIEWS[b.dataset.v]; refit();
   document.querySelectorAll('#views .chip').forEach(c => c.classList.toggle('on', c === b)); });
 
-$('#poses').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; stopSpin(); Object.assign(T, POSE[b.dataset.p], {j1: T.j1}); syncUI();
+$('#poses').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; stopSpin(); Object.assign(T, POSE[b.dataset.p], {j1: T.j1}); syncUI(); foldLamp(b.dataset.p === 'fold');
   document.querySelectorAll('#poses .chip').forEach(c => c.classList.toggle('on', c === b)); });
 let spin = 0; const stopSpin = () => { spin = 0; $('#spin').classList.remove('on'); $('#spin').textContent = '自动转'; };
 $('#turn').addEventListener('input', e => { stopSpin(); T.j1 = +e.target.value; syncUI(); });
@@ -806,7 +811,7 @@ $('#heads').addEventListener('click', e => { const b = e.target.closest('[data-h
 for (const [k] of JOINTS) $('#' + k).addEventListener('input', e => { stopSpin(); T[k] = +e.target.value; syncUI(); document.querySelectorAll('#poses .chip').forEach(c => c.classList.remove('on')); });
 $('#exp').addEventListener('input', () => { $('#o-exp').textContent = $('#exp').value + '%'; applyLayers(); applyPose(); refit(); });
 for (const id of ['l-P', 'l-S', 'l-E', 'l-W']) $('#' + id).addEventListener('change', applyLayers);
-$('#xray').addEventListener('change', applyXray); $('#lamp').addEventListener('change', applyLamp);
+$('#xray').addEventListener('change', applyXray); $('#lamp').addEventListener('change', () => { autoOff = false; applyLamp(); });
 $('#clip').addEventListener('change', () => { applyClip(); if ($('#clip').checked) { thT = Math.PI / 2 - 0.25; phT = 1.35; document.querySelectorAll('#views .chip').forEach(c => c.classList.remove('on')); } }); $('#cx').addEventListener('input', applyClip);
 
 const ro = new ResizeObserver(() => { const w = fig.clientWidth, h = fig.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); });
