@@ -169,7 +169,7 @@ const INFO = {
  "C_weight": [
     "配重",
     "铸铁或冷轧钢，镀锌 · 约 1.9 kg ⚠️",
-    "压低重心：看书姿态的防翻余量约 2.9 倍 ⚠️。",
+    "压低重心：看书姿态的防翻余量约 3.0 倍 ⚠️。",
     "由上壳 4 根柱子隔泡棉压住。"
  ],
  "C_speaker": [
@@ -385,13 +385,13 @@ const INFO = {
  "C_servo_turntable": [
     "J2 肩舵机",
     "飞特 ST-3215-C047 · 12 V · 堵转 30 kg·cm",
-    "抬起整条手臂。看书姿态约 7.7 kg·cm（软糖方盒款）⚠️，额定 10。",
+    "抬起整条手臂。看书姿态约 7.5 kg·cm（软糖方盒款）⚠️，额定 10。",
     "4 颗 M2×6 锁在肩座里。"
  ],
  "C_servo_lower": [
     "J3 肘舵机",
     "飞特 ST-3215-C047 · 12 V · 堵转 30 kg·cm",
-    "抬起上臂和灯头。看书姿态约 8.6 kg·cm（软糖方盒款）⚠️，额定 10，余量小。",
+    "抬起上臂和灯头。看书姿态约 8.9 kg·cm（软糖方盒款）⚠️，额定 10，余量小。",
     "4 颗 M2×6 锁在下臂上端。"
  ],
  "C_servo_upper": [
@@ -656,12 +656,12 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3p')).json();
+  meta = await (await fetch('m/meta.json?v=3q')).json();
   POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
   const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3p'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3q'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
@@ -680,7 +680,7 @@ const setHead = async k => {
   if (!meta || swapping || k === kind) return;
   swapping = true; status.textContent = '正在换灯头…';
   try {
-    const q = await fetch('m/head_' + k + '.glb?v=3p'); if (!q.ok) throw new Error(q.status);
+    const q = await fetch('m/head_' + k + '.glb?v=3q'); if (!q.ok) throw new Error(q.status);
     const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
     for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
     kind = k; const root = g.scene.children[0];
@@ -704,7 +704,7 @@ const applyPose = () => {
   G.headPivot.position.set(0, meta.head_yback, meta.head_zc + 30 * e); 
   for (const it of items) it.obj.position.set(it.base.x + it.exp[0] * e, it.base.y + it.exp[1] * e, it.base.z + it.exp[2] * e);
   scene.updateMatrixWorld(true); const folded = Math.abs(P.j2 + P.j3 + P.j4 + 180) > 60;   // 灯头没朝下时，离桌高度没有意义
-  $('#hgt-l').textContent = !folded ? '出光面离桌：' : P.j2 + P.j3 + P.j4 < -270 && P.j3 < -115 ? '收拢后约高 31 × 深 25 cm ⚠️，自动关灯' : P.j2 > 48 && P.j3 < -115 ? '关机前先停到这里：约高 30 × 深 30 cm ⚠️。肩和肘的重力都压向内部限位，断电也不会再往下掉 ⚠️（计算结果，待打样验证）' : '灯头没朝下';
+  $('#hgt-l').textContent = !folded ? '出光面离桌：' : P.j2 + P.j3 + P.j4 < -270 && P.j3 < -115 ? '收拢后约高 31 × 深 26 cm ⚠️，自动关灯' : P.j2 > 48 && P.j3 < -115 ? '关机前先停到这里：约高 30 × 深 30 cm ⚠️。肩和肘的重力都压向内部限位，断电也不会再往下掉 ⚠️（计算结果，待打样验证）' : '灯头没朝下';
   $('#hgt').textContent = folded ? '' : e > 0.005 ? '—' : (spot.getWorldPosition(new THREE.Vector3()).y / 10).toFixed(1) + ' cm';
 };
 const applyLayers = () => {
