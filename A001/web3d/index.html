@@ -49,6 +49,11 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .list button:hover,.list button.on{background:color-mix(in srgb,var(--acc) 16%,transparent)}
 details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
 .note{font-size:12px;color:var(--mute);margin:6px 0 0}
+#beat{position:absolute;top:12px;right:14px;font-size:13px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--card) 82%,transparent);padding:6px 11px;border-radius:14px;pointer-events:none}
+#beat:empty{display:none}
+.chip.big{font-weight:600}
+.warn{color:#b4540a}
+.row.fine{grid-template-columns:4.6em minmax(0,1fr) 4.2em}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:62vh;min-height:380px}}
 </style>
 </head>
@@ -60,12 +65,14 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
 <div class="main">
   <div class="fig" id="fig" aria-label="台灯 3D 结构，可拖动旋转">
     <div id="status">正在加载模型…</div>
+    <div id="beat" aria-live="polite"></div>
     <div class="views" id="views">
       <button class="chip on" data-v="three">3/4</button>
       <button class="chip" data-v="front">正面</button>
       <button class="chip" data-v="side">侧面</button>
       <button class="chip" data-v="top">俯视</button>
       <button class="chip" data-v="back">背面</button>
+      <button class="chip" data-v="screen">看屏幕</button>
     </div>
     <div class="hint">拖动旋转 · 滚轮或双指缩放 · 右键拖动平移 · 点击零件查看</div>
   </div>
@@ -77,6 +84,22 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
     <div class="box">
       <h2>灯头（可快换）</h2>
       <div class="chips" id="heads"><button class="chip on" data-h="box">软糖方盒</button><button class="chip" data-h="mask">面罩款</button><button class="chip" data-h="wing">飞翼款</button></div>
+    </div>
+    <div class="box">
+      <h2>跳舞</h2>
+      <div class="chips">
+        <button class="chip big" id="dance">▶ 跳舞（内置节拍）</button>
+        <button class="chip" id="mic">🎤 听麦克风</button>
+      </div>
+      <div class="row" style="margin-top:6px"><label for="bpm">节拍</label><input id="bpm" type="range" min="80" max="132" value="108"><output id="o-bpm">108</output></div>
+      <p class="note" id="dnote">四个关节和屏幕上的点点一起跟着节拍动，灯光在重拍上闪一下。内置节拍由网页合成；“听麦克风”在本机找重拍，不上传。动作幅度按舵机速度限制 ⚠️。</p>
+    </div>
+    <div class="box">
+      <h2>关节调试</h2>
+      <div id="joints"></div>
+      <label class="tg"><input type="checkbox" id="keepdown">调肩、肘时，腕自动补偿，让灯头保持原来的朝向</label>
+      <div class="chips" style="margin-top:4px"><button class="chip" id="zero">回到看书姿态</button><button class="chip" id="copyq">复制当前角度</button></div>
+      <p class="note" id="warn">每个关节按固件软限位 ⚠️。拖到会碰桌面或底座的组合时，这里会提示。</p>
     </div>
     <div class="box">
       <h2>底座旋转</h2>
@@ -96,7 +119,7 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
       <label class="tg"><input type="checkbox" id="l-P" checked><span class="sw" style="background:#e9e9ec;border:1px solid #bbb"></span>外壳件</label>
       <label class="tg"><input type="checkbox" id="l-S" checked><span class="sw" style="background:#23305a"></span>舵机、轴承、螺丝</label>
       <label class="tg"><input type="checkbox" id="l-E" checked><span class="sw" style="background:#1a6b3d"></span>电子件、灯光、电源</label>
-      <label class="tg"><input type="checkbox" id="lamp" checked>开灯（阅读光 + 屏幕上的点点）</label>
+      <label class="tg"><input type="checkbox" id="lamp" checked>开灯（关灯时点点睡觉）</label>
       <label class="tg"><input type="checkbox" id="l-W" checked><span class="sw" style="background:#8e8e93"></span>线束</label>
     </div>
     <div class="box">
@@ -105,7 +128,6 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
         <button class="chip on" data-p="reading">看书</button><button class="chip" data-p="listen">听讲</button>
         <button class="chip" data-p="low">低位</button><button class="chip" data-p="stretch">伸展</button><button class="chip" data-p="fold">收拢</button><button class="chip" data-p="park">关机停放</button>
       </div>
-      <details style="margin-top:8px"><summary>单独调关节</summary><div id="joints"></div><p class="note">滑杆按单个关节的限位 ⚠️，没有限制组合姿态：有些组合会碰到桌面或底座，实机由固件禁止。</p></details>
       <p class="note"><span id="hgt-l">出光面离桌：</span><b id="hgt">—</b></p>
     </div>
     <div class="box">
@@ -127,14 +149,14 @@ const INFO = {
  "P_base_top": [
     "底座上壳",
     "外壳件 · PC/ABS 白 · 注塑",
-    "底座下层的外壳，Ø170、厚 40 mm；中间是转台轴承的轴承座，正前方侧面开出声带。",
+    "底座下层的外壳，Ø170、厚 40 mm；下沿离桌 6 mm、往里收 5 mm，看起来像悬浮。外表面没有出声网、没有螺丝。",
     "4 颗 M3×8 从底盖下面锁住。"
  ],
  "P_base_bottom": [
-    "底盖",
+    "底台（底盖）",
     "外壳件 · ABS · 注塑",
-    "装电源板、音腔、配重和 J1 舵盘座。",
-    "螺丝藏在环形脚垫下面。"
+    "缩进去的底台，Ø160。前半圈侧壁有一排出声槽，藏在阴影缝里：从上往下看不到，平视时是一排细点。",
+    "侧壁伸进上壳的内翻边；4 颗螺丝藏在环形脚垫下面。"
  ],
  "P_j1_seat": [
     "J1 舵盘座",
@@ -149,10 +171,10 @@ const INFO = {
     "贴在底盖下面的环形槽里。"
  ],
  "C_speaker_grille": [
-    "出声网",
-    "不锈钢网带 · 孔 0.3 mm",
-    "喇叭朝下装在音腔底部，声音经 2–6 mm 的薄腔从底座侧面出来。",
-    "冲孔卷圆，装在底座侧面。"
+    "防尘网",
+    "不锈钢网 · 孔 0.3 mm",
+    "贴在底台出声槽后面，挡灰。喇叭和被动盆朝下，声音经薄腔从阴影缝里出来。",
+    "冲孔卷圆，背胶贴在底台侧壁内侧。"
  ],
  "C_usb_port": [
     "USB-C 口",
@@ -168,20 +190,26 @@ const INFO = {
  ],
  "C_weight": [
     "配重",
-    "铸铁或冷轧钢，镀锌 · 约 2.1 kg ⚠️",
-    "压低重心：看书姿态的防翻余量约 3.5 倍、伸展 2.7 倍 ⚠️。",
-    "由上壳 4 根柱子隔泡棉压住。"
+    "冷轧钢叠片，镀锌 · 约 1.85 kg ⚠️",
+    "压低重心：看书姿态的防翻余量约 3.2 倍、伸展 2.5 倍 ⚠️。",
+    "由上壳 3 根柱子隔泡棉压住。"
  ],
  "C_speaker": [
     "喇叭",
-    "Ø45 · 4Ω 5W 全频 ⚠️",
-    "语音、提示音和放音乐；离灯头的麦克风远，回声小。",
-    "从下面装在音腔底板上，泡棉垫圈密封；功放要选 5 W 档 ⚠️。"
+    "Ø45 · 4Ω 5W 长冲程全频，钕磁 ⚠️",
+    "语音、提示音和音乐；朝下发声，经阴影缝向四周散开。离灯头的麦克风远，回声小。",
+    "从下面装在音腔底板上，泡棉垫圈密封。功放用带 DSP 的智能功放（TAS2563 级）⚠️，做均衡、低音增强和喇叭保护。"
+ ],
+ "C_passive_rad": [
+    "被动盆（低音辐射器）",
+    "Ø45 · 硅胶折环 + 配重片 ⚠️",
+    "没有磁体，靠音腔里的气压推动，把低音往下延伸；谐振调到约 110 Hz ⚠️。",
+    "和喇叭并排，从下面装在音腔底板上。"
  ],
  "P_spk_box": [
     "音腔盒",
     "外壳件 · ABS 1.6 mm · 注塑",
-    "底座前部的扇形密闭音腔，净容积约 63 cm³ ⚠️，让小喇叭的低音不发虚。",
+    "底座前部的扇形密闭音腔（±58°），净容积约 117 cm³ ⚠️，装一个喇叭 + 一个被动盆。",
     "边缘贴泡棉，被上壳压在底盖上。"
  ],
  "C_power_board": [
@@ -239,10 +267,10 @@ const INFO = {
     "同下臂侧盖。"
  ],
  "P_servo_trim": [
-    "舵机螺丝装饰片",
-    "PC 白 · 0.5 mm · 背胶",
-    "盖住舵机的固定螺丝。",
-    "最后贴上。"
+    "舵机螺丝盖板",
+    "PC 白 · 0.5 mm · 和外壳同色同纹理",
+    "盖住舵机的固定螺丝，四周缝 0.15 mm，和外壳齐平 ±0.05 ⚠️。",
+    "2 个暗扣卡入，再加背胶。"
  ],
  "P_neck": [
     "颈座",
@@ -324,7 +352,7 @@ const INFO = {
  ],
  "C_touch_pad": [
     "触摸片",
-    "5052 铝 · Ø34×0.8 · 阳极喷砂",
+    "PC 白 · Ø34×0.8 · 背面贴铜箔电极",
     "摸头唤醒。",
     "嵌在灯头顶部，引线到主板触摸脚。"
  ],
@@ -419,8 +447,8 @@ const INFO = {
     "3 颗 M2×4 沉头螺丝，涂螺纹胶。"
  ],
  "C_horn_cap": [
-    "关节铝盖",
-    "5052 铝 · Ø38×0.8 · 阳极喷砂",
+    "关节盖",
+    "PC 白 · Ø38×0.8 · 和外壳同色同纹理",
     "盖住关节处的螺丝。每个关节两侧各一片，共 6 片。",
     "背胶压入。"
  ],
@@ -584,8 +612,11 @@ const EXP = n => meta.heads[kind].explode[n] || [0, 0, 0];   // 爆炸位移由 
 const JOINTS = [['j1', '底座', -90, 90], ['j2', '肩', -90, 53], ['j3', '肘', -125, 125], ['j4', '腕', -180, 0]];   // 固件软限位 ⚠️
 let POSE = {reading: {j1: 0, j2: 4.2, j3: -53.8, j4: -130.4}};   // 加载后换成当前灯头的姿态
 const T = {...POSE.reading}, P = {...T};
-$('#joints').innerHTML = JOINTS.map(([k, n, a, b]) => `<div class="row"><label for="${k}">${n}</label><input id="${k}" type="range" min="${a}" max="${b}" step="0.1" value="${T[k]}"><output id="o-${k}">${Math.round(T[k])}°</output></div>`).join('');
-const syncUI = () => { for (const [k] of JOINTS) { $('#' + k).value = T[k]; $('#o-' + k).textContent = Math.round(T[k]) + '°'; } $('#turn').value = T.j1; $('#o-turn').textContent = Math.round(T.j1) + '°'; };
+const JN = {j1: 'J1 底座', j2: 'J2 肩', j3: 'J3 肘', j4: 'J4 腕'};
+$('#joints').innerHTML = JOINTS.map(([k, n, a, b]) => `<div class="row fine"><label for="${k}">${JN[k]}</label><input id="${k}" type="range" min="${a}" max="${b}" step="0.5" value="${T[k]}"><output id="o-${k}">${T[k].toFixed(1)}°</output></div>`).join('');
+const syncUI = () => { for (const [k] of JOINTS) { $('#' + k).value = T[k]; $('#o-' + k).textContent = (+T[k]).toFixed(1) + '°'; } $('#turn').value = T.j1; $('#o-turn').textContent = Math.round(T.j1) + '°'; };
+const LIM = Object.fromEntries(JOINTS.map(([k, , a, b]) => [k, [a, b]]));
+const clampQ = (k, v) => Math.min(LIM[k][1], Math.max(LIM[k][0], v));
 
 const fig = $('#fig'), status = $('#status');
 const R = new THREE.WebGLRenderer({antialias: true, alpha: true});
@@ -621,7 +652,7 @@ const MAT = [
   [/^C_eye_glow/, {color: 0x2a2620, roughness: 0.5, emissive: 0xffe9c4, emissiveIntensity: 0}],
   [/^C_eye_matrix|^C_mcu_board/, {color: 0x18191b, roughness: 0.35, clearcoat: 0.5}], [/^C_led_driver/, {color: 0x1d3f86, roughness: 0.35, clearcoat: 0.5}],
   [/^C_eye_amber/, {color: 0x2a1200, roughness: 0.5, emissive: 0xff8a00, emissiveIntensity: 0}],
-  [/^C_touch_pad|^C_horn_cap/, {color: 0xd3d5d9, metalness: 1, roughness: 0.34}],
+  [/^C_touch_pad|^C_horn_cap/, {color: 0xf3f3f1, roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.3, sheenRoughness: 0.6}],   // 和外壳同料同色
   [/^C_screw|^C_idle|^C_spring|^C_speaker_grille|^C_usb/, {color: 0x9a9ca1, metalness: 1, roughness: 0.32}],
   [/^C_iface_ring|^C_pogo_pin|^C_standoff/, {color: 0xc9a55a, metalness: 1, roughness: 0.3}],
   [/^C_wire|^C_foot|^C_foam/, {color: 0x3a3b3d, roughness: 0.8}],
@@ -656,12 +687,12 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3s')).json();
+  meta = await (await fetch('m/meta.json?v=3u')).json();
   POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
   const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3s'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3u'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
@@ -680,7 +711,7 @@ const setHead = async k => {
   if (!meta || swapping || k === kind) return;
   swapping = true; status.textContent = '正在换灯头…';
   try {
-    const q = await fetch('m/head_' + k + '.glb?v=3s'); if (!q.ok) throw new Error(q.status);
+    const q = await fetch('m/head_' + k + '.glb?v=3u'); if (!q.ok) throw new Error(q.status);
     const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
     for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
     kind = k; const root = g.scene.children[0];
@@ -723,14 +754,81 @@ const applyClip = () => {
 };
 
 // 灯光：COB 发光 + 向下的聚光 + 屏幕上的点点
-// 软糖方盒：黑玻璃后面的 3.5 寸屏显示吉祥物点点（贴在玻璃正面，跟着玻璃一起爆炸）
-const mascot = new THREE.Mesh(new THREE.PlaneGeometry(44 * 298 / 400, 44),
-  new THREE.MeshBasicMaterial({map: new THREE.TextureLoader().load('m/mascot.png?v=3s'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}));
+// 软糖方盒：黑玻璃后面的 3.5 寸屏（480×320，可视区 73.44 × 48.96 mm）。点点不是贴图，是程序实时画出来的，和实机固件一样逐帧绘制
+const SCR = document.createElement('canvas'); SCR.width = 480; SCR.height = 320;
+const sctx = SCR.getContext('2d'), stex = new THREE.CanvasTexture(SCR); stex.encoding = THREE.sRGBEncoding;
+if (/scrdbg/.test(location.search)) { SCR.id = 'scrdbg'; SCR.style.cssText = 'position:fixed;left:8px;bottom:8px;width:480px;height:320px;z-index:9;outline:1px solid #888'; document.body.appendChild(SCR); }   // 调试：把屏幕画面直接显示出来
+const mascot = new THREE.Mesh(new THREE.PlaneGeometry(73.44, 48.96),
+  new THREE.MeshBasicMaterial({map: stex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}));
 mascot.rotation.set(-Math.PI / 2, 0, Math.PI, 'ZYX'); mascot.renderOrder = 2;   // 灯头坐标 +z 朝下：画面朝 -y，头朝 -z
-const MASCOT_AT = [0, -124.6, 6];   // 灯头坐标：玻璃正面前 0.1，屏幕中心 z = 6
+const MASCOT_AT = [0, -124.6, 6];   // 灯头坐标：贴着玻璃正面，屏幕中心 z = 6
+// 点点：奶油色软糖身体、头顶一根带光球的天线、棕色大眼睛、腮红、发光的肚子、小短手、两只脚
+const DOT = {t: 0, bounce: 0, sway: 0, squash: 0, armL: 0, armR: 0, eyes: 'open', look: 0, glow: 0, mouth: 'smile', on: true, sleep: false};
+const ell = (c, x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); };
+function drawDot(d) {
+  const c = sctx, ink = '#3B2418';
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = '#000'; c.fillRect(0, 0, 480, 320);
+  if (!d.on) { stex.needsUpdate = true; return; }
+  c.globalAlpha = d.sleep ? 0.55 : 1;
+  const breathe = Math.sin(d.t * 2.1) * (d.sleep ? 3.5 : 2);
+  c.translate(240 + d.sway * 22, 190 - d.bounce * 18 + breathe); c.rotate(d.sway * 0.09);
+  c.scale(1 + d.squash * 0.06, 1 - d.squash * 0.06);
+  const skin = c.createRadialGradient(-22, -44, 8, 0, 0, 118);
+  skin.addColorStop(0, '#FFF7EC'); skin.addColorStop(0.55, '#FBDCBC'); skin.addColorStop(1, '#E7AE83');
+  const halo = c.createRadialGradient(0, 10, 30, 0, 10, 160);
+  halo.addColorStop(0, `rgba(255,172,92,${0.16 + 0.14 * d.glow})`); halo.addColorStop(1, 'rgba(255,172,92,0)');
+  c.fillStyle = halo; c.fillRect(-200, -190, 400, 380);
+  c.fillStyle = skin; ell(c, -27, 82, 21, 12); c.fill(); ell(c, 27, 82, 21, 12); c.fill();   // 脚
+  const arm = (sg, up) => {   // 小短手：up 0 = 垂着，1 = 举过头
+    c.save(); c.translate(sg * 58, 12); c.rotate(sg * (-0.5 - 2.2 * up));
+    c.fillStyle = skin; c.beginPath(); c.ellipse(sg * 4, 22, 12.5, 23, 0, 0, Math.PI * 2); c.fill(); c.restore();
+  };
+  arm(-1, d.armL); arm(1, d.armR);
+  c.beginPath(); c.moveTo(0, -94); c.bezierCurveTo(54, -94, 69, -50, 67, 0); c.bezierCurveTo(67, 54, 50, 86, 0, 86);
+  c.bezierCurveTo(-50, 86, -67, 54, -67, 0); c.bezierCurveTo(-69, -50, -54, -94, 0, -94); c.fillStyle = skin; c.fill();
+  const belly = c.createRadialGradient(0, 42, 4, 0, 42, 46);
+  belly.addColorStop(0, `rgba(255,196,110,${0.75 + 0.25 * d.glow})`); belly.addColorStop(1, 'rgba(255,196,110,0)');
+  c.fillStyle = belly; c.fillRect(-60, -10, 120, 100);
+  c.strokeStyle = '#F6D2AE'; c.lineWidth = 7; c.lineCap = 'round';   // 天线 + 光球
+  c.beginPath(); c.moveTo(-12, -90); c.quadraticCurveTo(-26 + d.sway * 8, -122, -42 + d.sway * 14, -130); c.stroke();
+  c.save(); c.shadowColor = '#FFB347'; c.shadowBlur = 18 + 22 * d.glow; c.fillStyle = '#FFE09A';
+  ell(c, -44 + d.sway * 14, -133, 11 + 2 * d.glow, 11 + 2 * d.glow); c.fill(); c.restore();
+  c.fillStyle = 'rgba(255,118,118,0.42)'; ell(c, -41, 2, 11, 6); c.fill(); ell(c, 41, 2, 11, 6); c.fill();   // 腮红
+  c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = 4.5;
+  for (const sg of [-1, 1]) {   // 眼睛
+    const x = sg * 24 + d.look * 6, y = -22;
+    if (d.eyes === 'open') { ell(c, x, y, 8.5, 11); c.fill(); c.fillStyle = '#fff'; ell(c, x - 2.6 + d.look, y - 4.2, 3, 3); c.fill(); c.fillStyle = ink; }
+    else if (d.eyes === 'happy') { c.beginPath(); c.arc(x, y + 5, 8, Math.PI * 1.12, Math.PI * 1.88); c.stroke(); }
+    else { c.beginPath(); c.arc(x, y - 3, 8, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); }
+  }
+  c.lineWidth = 3.5; c.beginPath();
+  if (d.mouth === 'open') { c.moveTo(-9, -3); c.quadraticCurveTo(0, 14, 9, -3); c.closePath(); c.fillStyle = '#7A3B2A'; c.fill(); }
+  else { c.arc(0, -6, 9, Math.PI * 0.18, Math.PI * 0.82); c.stroke(); }
+  if (d.sleep) {   // 睡着：头顶飘 z
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#FBDCBC'; c.font = '600 26px -apple-system,sans-serif';
+    for (let i = 0; i < 3; i++) { const f = (d.t * 0.35 + i / 3) % 1; c.globalAlpha = 0.6 * Math.sin(Math.PI * f); c.fillText('z', 318 + 26 * f + 8 * i, 96 - 60 * f); }
+  }
+  stex.needsUpdate = true;
+}
+let lastDraw = 0, blinkAt = 2.5;
+function screenTick(now, beatInfo) {
+  if (!mascot.visible) return;
+  if (now - lastDraw < 33) return; lastDraw = now;
+  const t = now / 1000, d = DOT; d.t = t;
+  d.on = !(P.j3 < -115);                     // 收拢 / 关机停放：熄屏
+  d.sleep = !lampOn;
+  if (beatInfo) Object.assign(d, beatInfo);
+  else {                                      // 平时：呼吸、偶尔眨眼、慢慢晃
+    d.bounce *= 0.85; d.squash *= 0.85; d.sway = Math.sin(t * 0.7) * 0.12; d.armL += (0 - d.armL) * 0.2; d.armR += (0.15 * (1 + Math.sin(t * 1.3)) - d.armR) * 0.2;
+    d.glow = 0.35 + 0.15 * Math.sin(t * 1.6); d.mouth = 'smile'; d.look = Math.sin(t * 0.45) * 0.6;
+    if (t > blinkAt) { d.eyes = 'closed'; if (t > blinkAt + 0.13) { d.eyes = 'open'; blinkAt = t + 2.2 + 2.5 * Math.random(); } } else d.eyes = 'open';
+    if (d.sleep) d.eyes = 'closed';
+  }
+  drawDot(d);
+}
 const placeMascot = e => {
   const g = items.find(it => it.frame === 'head' && it.name === 'C_acrylic_face');
-  mascot.visible = kind === 'box' && lampOn && !!g && g.obj.visible;
+  mascot.visible = kind === 'box' && !!g && g.obj.visible;
   if (g) mascot.position.set(MASCOT_AT[0] + g.exp[0] * e, MASCOT_AT[1] + g.exp[1] * e, MASCOT_AT[2] + g.exp[2] * e);
 };
 let lampOn = true; const spot = new THREE.SpotLight(0xfff1dc, 0, 900, 0.95, 0.65, 1.2);
@@ -793,7 +891,7 @@ fig.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return;
   const [px, py] = ptrs.get(e.pointerId); const dx = e.clientX - px, dy = e.clientY - py; ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
   if (ptrs.size === 1) {
-    if (panMode) { const s = orb.rad * 0.0012; const right = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 0); const upv = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 1);
+    if (panMode) { follow = false; const s = orb.rad * 0.0012; const right = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 0); const upv = new THREE.Vector3().setFromMatrixColumn(cam.matrix, 1);
       tgtT.addScaledVector(right, -dx * s).addScaledVector(upv, dy * s); }
     else { thT -= dx * 0.008; phT = Math.min(1.56, Math.max(0.05, phT - dy * 0.008)); }
   } else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) radT = Math.min(2200, Math.max(120, radT * pinch / d)); pinch = d; }
@@ -811,16 +909,137 @@ fig.addEventListener('pointerup', e => {
 });
 fig.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = 0; });
 fig.addEventListener('wheel', e => { e.preventDefault(); radT = Math.min(2200, Math.max(120, radT * (1 + e.deltaY * 0.0012))); }, {passive: false});
-$('#views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; [thT, phT] = VIEWS[b.dataset.v]; refit();
+let follow = false; const wp = new THREE.Vector3(), wn = new THREE.Vector3();
+const aimScreen = first => {   // 镜头对着屏幕，跟着灯头走
+  const o = mascot.visible ? mascot : G.head; o.getWorldPosition(wp); tgtT.copy(wp);
+  if (first) { mascot.getWorldDirection(wn); phT = Math.min(1.56, Math.max(0.05, Math.acos(wn.y))); thT = Math.atan2(wn.x, wn.z); radT = 300; }
+};
+$('#views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; follow = b.dataset.v === 'screen';
+  if (follow) { aimScreen(true); document.querySelectorAll('#views .chip').forEach(c => c.classList.toggle('on', c === b)); return; }
+  [thT, phT] = VIEWS[b.dataset.v]; refit();
   document.querySelectorAll('#views .chip').forEach(c => c.classList.toggle('on', c === b)); });
 
-$('#poses').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; stopSpin(); Object.assign(T, POSE[b.dataset.p], {j1: T.j1}); syncUI(); foldLamp(/fold|park/.test(b.dataset.p));
+$('#poses').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; stopSpin(); stopDance(false); Object.assign(T, POSE[b.dataset.p], {j1: T.j1}); syncUI(); foldLamp(/fold|park/.test(b.dataset.p));
   document.querySelectorAll('#poses .chip').forEach(c => c.classList.toggle('on', c === b)); });
 let spin = 0; const stopSpin = () => { spin = 0; $('#spin').classList.remove('on'); $('#spin').textContent = '自动转'; };
 $('#turn').addEventListener('input', e => { stopSpin(); T.j1 = +e.target.value; syncUI(); });
 $('#spin').addEventListener('click', () => { if (spin) { stopSpin(); return; } spin = performance.now() - Math.asin(Math.max(-1, Math.min(1, T.j1 / 90))) * 1800; $('#spin').classList.add('on'); $('#spin').textContent = '停止'; });
 $('#heads').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) setHead(b.dataset.h); });
-for (const [k] of JOINTS) $('#' + k).addEventListener('input', e => { stopSpin(); T[k] = +e.target.value; syncUI(); document.querySelectorAll('#poses .chip').forEach(c => c.classList.remove('on')); });
+for (const [k] of JOINTS) $('#' + k).addEventListener('input', e => {
+  stopSpin(); stopDance(false); const v = +e.target.value;
+  if ($('#keepdown').checked && (k === 'j2' || k === 'j3')) {   // 腕自动补偿：j2 + j3 + j4 不变，灯头朝向不变
+    const phi = T.j2 + T.j3 + T.j4; T[k] = v; const want = phi - T.j2 - T.j3; T.j4 = clampQ('j4', want);
+    keepMsg = Math.abs(want - T.j4) > 0.5 ? `腕转到限位了，灯头朝向偏了 ${Math.round(Math.abs(want - T.j4))}°。` : '';
+  } else { T[k] = v; keepMsg = ''; }
+  syncUI(); document.querySelectorAll('#poses .chip').forEach(c => c.classList.remove('on')); });
+let keepMsg = '';
+$('#zero').addEventListener('click', () => { stopDance(false); Object.assign(T, POSE.reading, {j1: 0}); syncUI(); foldLamp(false); });
+$('#copyq').addEventListener('click', async () => {
+  const txt = JSON.stringify({j1: +T.j1.toFixed(1), j2: +T.j2.toFixed(1), j3: +T.j3.toFixed(1), j4: +T.j4.toFixed(1)});
+  try { await navigator.clipboard.writeText(txt); $('#warn').textContent = '已复制：' + txt; } catch (e) { $('#warn').textContent = txt; }
+});
+
+// 碰撞提示：灯头的包围盒碰到桌面、或钻进底座的包围盒（粗算 ⚠️，实机由固件限位）
+let baseBox = null; const hb = new THREE.Box3(), tb = new THREE.Box3();
+const poseWarn = () => {
+  if (!meta || +$('#exp').value > 0) return '';
+  if (!baseBox) { baseBox = new THREE.Box3(); for (const it of items) if (it.frame === 'base') baseBox.union(tb.setFromObject(it.obj)); }
+  hb.makeEmpty(); for (const it of items) if (it.frame === 'head' && it.obj.visible) hb.union(tb.setFromObject(it.obj));
+  if (hb.isEmpty()) return '';
+  if (hb.min.y < 3) return '⚠️ 这个组合会让灯头碰到桌面。';
+  if (hb.intersectsBox(baseBox.clone().expandByScalar(3))) return '⚠️ 这个组合会让灯头碰到底座。';
+  return '';
+};
+let warnT = 0;
+
+// ---------------------------------------------------------------- 跳舞：关节 + 屏幕上的点点 + 灯光一起跟节拍
+// 动作都以「听讲」姿态为中心做偏移，每段 8 拍；每拍前 55% 的时间做完动作，后面停住（干脆）。关节转速限制在 240°/s ⚠️
+const MOVES = [
+  {name: '点头', beats: [{}, {j4: 20}, {}, {j4: 20}, {}, {j4: 20}, {j4: 8}, {j4: 20}]},
+  {name: '左右摇摆', beats: [{j1: -24, j4: 8}, {j1: 24, j4: 8}, {j1: -24, j4: 8}, {j1: 24, j4: 8}, {j1: -24}, {j1: 24}, {j1: -24}, {}]},
+  {name: '起伏', beats: [{j2: -14, j3: 24, j4: -10}, {}, {j2: -14, j3: 24, j4: -10}, {}, {j2: -14, j3: 24, j4: -10}, {}, {j2: -14, j3: 24, j4: 6}, {}]},
+  {name: '张望', beats: [{j1: -38, j4: 12}, {j1: -38, j4: 12}, {}, {}, {j1: 38, j4: 12}, {j1: 38, j4: 12}, {}, {}]},
+  {name: '鞠躬', beats: [{j2: 8, j3: -12, j4: -26}, {j2: 8, j3: -12, j4: -26}, {}, {}, {j2: 8, j3: -12, j4: -26}, {j2: 8, j3: -12, j4: -26}, {}, {j4: 14}]},
+];
+const VMAX = 240;
+let dance = null, actx = null, analyser = null, micStream = null;
+const ease = t => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(t, 0), 1));
+const offPose = o => { const L = POSE.listen || POSE.reading, p = {}; for (const k of ['j1', 'j2', 'j3', 'j4']) p[k] = clampQ(k, (k === 'j1' ? 0 : L[k]) + (o[k] || 0)); return p; };
+function dancePose(b) {
+  const sec = Math.floor(b / 8), within = b - sec * 8, mv = MOVES[sec % MOVES.length];
+  const k = Math.floor(within), f = within - k;
+  const prev = k > 0 ? mv.beats[k - 1] : (sec > 0 ? MOVES[(sec - 1) % MOVES.length].beats[7] : {});
+  const A = offPose(prev), B = offPose(mv.beats[k]), t = ease(f / 0.55), p = {};
+  for (const j in A) p[j] = A[j] + (B[j] - A[j]) * t;
+  return [p, mv.name, sec % MOVES.length, k, f];
+}
+function startDance(mode) {
+  stopDance(false); stopSpin();
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume();
+  dance = {mode, bpm: +$('#bpm').value, t0: actx.currentTime, beat: -1, nextNote: actx.currentTime + 0.05, pulse: 0, lastOnset: 0, beatsSeen: 0};
+  $('#dance').textContent = mode === 'synth' ? '■ 停止' : '▶ 跳舞（内置节拍）'; $('#mic').textContent = mode === 'mic' ? '■ 停止听' : '🎤 听麦克风';
+  if (!lampOn) { $('#lamp').checked = true; applyLamp(); }
+  document.querySelectorAll('#poses .chip').forEach(c => c.classList.remove('on'));
+}
+function stopDance(back = true) {
+  if (!dance) return;
+  dance = null; $('#beat').textContent = '';
+  $('#dance').textContent = '▶ 跳舞（内置节拍）'; $('#mic').textContent = '🎤 听麦克风';
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; analyser = null; }
+  if (back) { Object.assign(T, POSE.reading, {j1: 0}); syncUI(); }
+}
+$('#dance').addEventListener('click', () => dance && dance.mode === 'synth' ? stopDance() : startDance('synth'));
+$('#mic').addEventListener('click', async () => {
+  if (dance && dance.mode === 'mic') return stopDance();
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    micStream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const src = actx.createMediaStreamSource(micStream);
+    analyser = actx.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser);
+    startDance('mic');
+  } catch (err) { $('#dnote').textContent = '没拿到麦克风权限：' + err.message; }
+});
+$('#bpm').addEventListener('input', e => { $('#o-bpm').textContent = e.target.value; if (dance) dance.bpm = +e.target.value; });
+function drum(t, beat) {   // 合成鼓点：底鼓 + 反拍踩镲 + 二四拍军鼓 + 低音
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+  g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.32);
+  const noise = (len, hp, gain, at) => { const n = actx.createBufferSource(), b = actx.createBuffer(1, actx.sampleRate * len, actx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const f = actx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const gg = actx.createGain(); gg.gain.value = gain; n.buffer = b; n.connect(f).connect(gg).connect(actx.destination); n.start(at); };
+  if (beat % 2 === 1) noise(0.2, 1200, 0.35, t);
+  noise(0.05, 7000, 0.16, t + 30 / dance.bpm);
+  const notes = [55, 55, 65.4, 73.4, 55, 55, 82.4, 73.4];
+  const bo = actx.createOscillator(), bg = actx.createGain(), bf = actx.createBiquadFilter();
+  bo.type = 'sawtooth'; bo.frequency.value = notes[beat % 8]; bf.type = 'lowpass'; bf.frequency.value = 420;
+  bg.gain.setValueAtTime(0.0001, t); bg.gain.exponentialRampToValueAtTime(0.16, t + 0.02); bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  bo.connect(bf).connect(bg).connect(actx.destination); bo.start(t); bo.stop(t + 0.45);
+}
+function danceTick() {   // 返回给屏幕的点点状态
+  if (!dance) return null;
+  let b;
+  if (dance.mode === 'synth') {
+    const spb = 60 / dance.bpm;
+    while (dance.nextNote < actx.currentTime + 0.12) { dance.beat++; drum(dance.nextNote, dance.beat); dance.nextNote += spb; }
+    b = (actx.currentTime - dance.t0 - 0.05) / spb; if (b < 0) return null;
+  } else if (analyser) {   // 麦克风：低频能量突然变大 = 重拍
+    const a = new Uint8Array(analyser.frequencyBinCount); analyser.getByteFrequencyData(a);
+    let e = 0; for (let i = 1; i < 12; i++) e += a[i]; e /= 11;
+    dance.avg = (dance.avg ?? e) * 0.92 + e * 0.08; const now = actx.currentTime;
+    if (e > dance.avg * 1.35 && e > 60 && now - dance.lastOnset > 0.28) {
+      if (dance.lastOnset) dance.bpm = Math.min(Math.max(60 / (now - dance.lastOnset), 70), 160) * 0.3 + dance.bpm * 0.7;
+      dance.lastOnset = now; dance.beatsSeen++;
+    }
+    b = dance.beatsSeen + Math.min((now - dance.lastOnset) / (60 / dance.bpm), 0.999);
+  } else return null;
+  const [p, name, mi, k, f] = dancePose(b);
+  Object.assign(T, p); syncUI();
+  const pulse = Math.exp(-6 * f); dance.pulse = pulse;
+  $('#beat').textContent = `${name} · 第 ${k + 1} 拍` + (dance.mode === 'mic' ? ` · 约 ${Math.round(dance.bpm)} BPM` : '');
+  return {bounce: pulse, squash: pulse * (k % 2 ? 1 : 0.6), sway: (T.j1 / 40) * 0.8, armL: k % 2 ? 0.25 : 1 - 0.4 * f, armR: k % 2 ? 1 - 0.4 * f : 0.25,
+    eyes: (k % 4 === 0 && f < 0.5) ? 'happy' : 'open', look: mi === 3 ? Math.sign(T.j1) : 0, glow: pulse, mouth: pulse > 0.45 ? 'open' : 'smile', sleep: false};
+}
 $('#exp').addEventListener('input', () => { $('#o-exp').textContent = $('#exp').value + '%'; applyLayers(); applyPose(); refit(); });
 for (const id of ['l-P', 'l-S', 'l-E', 'l-W']) $('#' + id).addEventListener('change', applyLayers);
 $('#xray').addEventListener('change', applyXray); $('#lamp').addEventListener('change', () => { autoOff = false; applyLamp(); });
@@ -835,14 +1054,26 @@ const tick = now => {
   const k = reduce ? 1 : 1 - Math.exp(-dt * 6);
   let moving = false;
   if (spin) { T.j1 = 90 * Math.sin((now - spin) / 1800); syncUI(); }
-  for (const key of ['j1', 'j2', 'j3', 'j4']) { const d = T[key] - P[key]; if (Math.abs(d) > 0.01) { P[key] += d * k; moving = true; } }
+  const bi = danceTick();
+  for (const key of ['j1', 'j2', 'j3', 'j4']) { let d = T[key] - P[key];
+    if (dance) d = Math.max(-VMAX * dt, Math.min(VMAX * dt, d)); else d *= k;   // 跳舞时按舵机转速限幅
+    if (Math.abs(d) > 0.005) { P[key] += d; moving = true; } }
   if (moving) applyPose();
+  if (dance) { const pl = dance.pulse || 0; if (lampOn) { spot.intensity = 1.6 + 1.6 * pl; for (const it of items) if (it.name === 'C_diffuser') it.obj.traverse(o => { if (o.isMesh) o.material.emissiveIntensity = 0.9 + 0.9 * pl; }); } }
+  else if (moving && now - warnT > 150) { warnT = now; const w = poseWarn(); $('#warn').textContent = w || keepMsg || '每个关节按固件软限位 ⚠️。拖到会碰桌面或底座的组合时，这里会提示。'; $('#warn').classList.toggle('warn', !!w); }
+  screenTick(now, bi); if (follow) aimScreen(false);
   const ok = reduce ? 1 : 1 - Math.exp(-dt * 8);
   orb.th += (thT - orb.th) * ok; orb.ph += (phT - orb.ph) * ok; orb.rad += (radT - orb.rad) * ok; tgt.lerp(tgtT, ok);
   cam.position.set(tgt.x + orb.rad * Math.sin(orb.ph) * Math.sin(orb.th), tgt.y + orb.rad * Math.cos(orb.ph), tgt.z + orb.rad * Math.sin(orb.ph) * Math.cos(orb.th));
   cam.lookAt(tgt); R.render(scene, cam); requestAnimationFrame(tick);
 };
 requestAnimationFrame(tick);
+// 自检：?selftest 时逐个检查跳舞关键姿态会不会碰桌面 / 底座，结果写到 body 的 data-selftest 上
+if (/selftest/.test(location.search)) setTimeout(() => { const res = [];
+  for (const mv of MOVES) for (let i = 0; i < 8; i++) { Object.assign(P, offPose(mv.beats[i])); applyPose(); scene.updateMatrixWorld(true); const w = poseWarn(); hb.makeEmpty();
+    for (const it of items) if (it.frame === 'head') hb.union(tb.setFromObject(it.obj));
+    res.push(`${mv.name}${i + 1}:${w ? 'X' : 'ok'}:${hb.min.y.toFixed(0)}`); }
+  document.body.dataset.selftest = res.join(' '); }, 6000);
 window.__api = {dbg: () => ({tgt: tgtT.toArray(), rad: radT, th: thT, ph: phT}), target: (x, y, z) => tgtT.set(x, y, z), select, T, applyPose, set: (o) => { Object.assign(T, o); syncUI(); }, view: (a, b, r) => { thT = a; phT = b; radT = r; }};
 const h0 = location.hash.slice(1); if (OVR[h0]) { kind = h0; document.querySelectorAll('#heads .chip').forEach(c => c.classList.toggle('on', c.dataset.h === h0)); }
 if (window.THREE && THREE.GLTFLoader) loadAll().catch(err => { status.textContent = '模型加载失败：' + err.message; });
