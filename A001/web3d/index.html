@@ -266,12 +266,6 @@ const INFO = {
     "同下臂侧盖。",
     "同下臂侧盖。"
  ],
- "P_servo_trim": [
-    "舵机螺丝盖板",
-    "PC 白 · 0.5 mm · 和外壳同色同纹理",
-    "盖住舵机的固定螺丝，四周缝 0.15 mm，和外壳齐平 ±0.05 ⚠️。",
-    "2 个暗扣卡入，再加背胶。"
- ],
  "P_neck": [
     "颈座",
     "外壳件 · PC + 20% 玻纤 白",
@@ -460,9 +454,9 @@ const INFO = {
  ],
  "C_screw_servo": [
     "舵机固定螺丝",
-    "M2×6 自攻 · 16 颗 ⚠️",
+    "M2×6 自攻 · 10 颗 ⚠️",
     "固定舵机。",
-    "每颗舵机 4 颗。"
+    "J1 4 颗。J2–J4 每颗舵机只用靠轴的 2 颗，被下一节的圆头挡住；远端由外壳里的两条定位筋夹住、侧盖背垫顶住，外面一整面，没有盖板和缝。"
  ],
  "C_screw": [
     "其他螺丝",
@@ -687,12 +681,12 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3v')).json();
+  meta = await (await fetch('m/meta.json?v=3w')).json();
   POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
   const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3v'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3w'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
@@ -711,7 +705,7 @@ const setHead = async k => {
   if (!meta || swapping || k === kind) return;
   swapping = true; status.textContent = '正在换灯头…';
   try {
-    const q = await fetch('m/head_' + k + '.glb?v=3v'); if (!q.ok) throw new Error(q.status);
+    const q = await fetch('m/head_' + k + '.glb?v=3w'); if (!q.ok) throw new Error(q.status);
     const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
     for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
     kind = k; const root = g.scene.children[0];
