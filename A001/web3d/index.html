@@ -54,6 +54,7 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
 .chip.big{font-weight:600}
 .warn{color:#b4540a}
 .row.fine{grid-template-columns:4.6em minmax(0,1fr) 4.2em}
+.scenes{padding:4px max(3vw,14px) 28px}.scenes h2{font-size:18px;margin:6px 0 4px}.scenes>p{margin:0 0 10px;color:var(--mute);font-size:13px}.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.sgrid figure{margin:0;background:var(--card);border-radius:14px;overflow:hidden}.sgrid img{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}.sgrid figcaption{padding:8px 12px;font-size:13px;color:var(--mute)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr);height:auto}.fig{height:62vh;min-height:380px}}
 </style>
 </head>
@@ -137,6 +138,17 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
     </div>
   </div>
 </div>
+<section class="scenes" aria-label="使用场景效果图">
+  <h2>使用场景 · 软糖方盒款</h2>
+  <p>用上面这套 3D 模型渲染的 5 个场景，点图看大图。光线和道具是渲染布景，不代表实拍效果 ⚠️。</p>
+  <div class="sgrid">
+    <figure><a href="../效果图/v3_场景/01_晚上陪写作业.jpg" target="_blank" rel="noopener"><img loading="lazy" src="../效果图/v3_场景/01_晚上陪写作业.jpg" alt="晚上陪写作业 · 看书姿态，屏幕上点点低头看书"></a><figcaption>晚上陪写作业 · 看书姿态，屏幕上点点低头看书</figcaption></figure>
+    <figure><a href="../效果图/v3_场景/02_早上打招呼.jpg" target="_blank" rel="noopener"><img loading="lazy" src="../效果图/v3_场景/02_早上打招呼.jpg" alt="早上打招呼 · 点点挥手"></a><figcaption>早上打招呼 · 点点挥手</figcaption></figure>
+    <figure><a href="../效果图/v3_场景/03_跟着音乐跳舞.jpg" target="_blank" rel="noopener"><img loading="lazy" src="../效果图/v3_场景/03_跟着音乐跳舞.jpg" alt="跟着音乐跳舞 · 彩色氛围灯"></a><figcaption>跟着音乐跳舞 · 彩色氛围灯</figcaption></figure>
+    <figure><a href="../效果图/v3_场景/04_夜里打瞌睡.jpg" target="_blank" rel="noopener"><img loading="lazy" src="../效果图/v3_场景/04_夜里打瞌睡.jpg" alt="夜里打瞌睡 · 关灯后点点睡觉"></a><figcaption>夜里打瞌睡 · 关灯后点点睡觉</figcaption></figure>
+    <figure><a href="../效果图/v3_场景/05_不用时收拢.jpg" target="_blank" rel="noopener"><img loading="lazy" src="../效果图/v3_场景/05_不用时收拢.jpg" alt="不用时收拢 · 屏幕熄灭"></a><figcaption>不用时收拢 · 屏幕熄灭</figcaption></figure>
+  </div>
+</section>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -681,12 +693,12 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3y')).json();
+  meta = await (await fetch('m/meta.json?v=3z')).json();
   POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
   const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3y'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3z'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
@@ -705,7 +717,7 @@ const setHead = async k => {
   if (!meta || swapping || k === kind) return;
   swapping = true; status.textContent = '正在换灯头…';
   try {
-    const q = await fetch('m/head_' + k + '.glb?v=3y'); if (!q.ok) throw new Error(q.status);
+    const q = await fetch('m/head_' + k + '.glb?v=3z'); if (!q.ok) throw new Error(q.status);
     const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
     for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
     kind = k; const root = g.scene.children[0];
