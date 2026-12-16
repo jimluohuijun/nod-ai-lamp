@@ -96,7 +96,7 @@ details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:28px}
       <label class="tg"><input type="checkbox" id="l-P" checked><span class="sw" style="background:#e9e9ec;border:1px solid #bbb"></span>外壳件</label>
       <label class="tg"><input type="checkbox" id="l-S" checked><span class="sw" style="background:#23305a"></span>舵机、轴承、螺丝</label>
       <label class="tg"><input type="checkbox" id="l-E" checked><span class="sw" style="background:#1a6b3d"></span>电子件、灯光、电源</label>
-      <label class="tg"><input type="checkbox" id="lamp" checked>开灯（阅读光 + 点点的眼睛）</label>
+      <label class="tg"><input type="checkbox" id="lamp" checked>开灯（阅读光 + 屏幕上的点点）</label>
       <label class="tg"><input type="checkbox" id="l-W" checked><span class="sw" style="background:#8e8e93"></span>线束</label>
     </div>
     <div class="box">
@@ -127,13 +127,13 @@ const INFO = {
  "P_base_top": [
     "底座上壳",
     "外壳件 · PC/ABS 白 · 注塑",
-    "底座下层的外壳，Ø160、厚 36 mm；中间是转台轴承的轴承座。",
+    "底座下层的外壳，Ø170、厚 40 mm；中间是转台轴承的轴承座，正前方侧面开出声带。",
     "4 颗 M3×8 从底盖下面锁住。"
  ],
  "P_base_bottom": [
     "底盖",
     "外壳件 · ABS · 注塑",
-    "装电源板、喇叭、配重和 J1 舵盘座。",
+    "装电源板、音腔、配重和 J1 舵盘座。",
     "螺丝藏在环形脚垫下面。"
  ],
  "P_j1_seat": [
@@ -151,7 +151,7 @@ const INFO = {
  "C_speaker_grille": [
     "出声网",
     "不锈钢网带 · 孔 0.3 mm",
-    "喇叭的声音从底座侧面一圈出来。",
+    "喇叭朝下装在音腔底部，声音经 2–6 mm 的薄腔从底座侧面出来。",
     "冲孔卷圆，装在底座侧面。"
  ],
  "C_usb_port": [
@@ -168,15 +168,21 @@ const INFO = {
  ],
  "C_weight": [
     "配重",
-    "铸铁或冷轧钢，镀锌 · 约 1.9 kg ⚠️",
-    "压低重心：看书姿态的防翻余量约 3.0 倍 ⚠️。",
+    "铸铁或冷轧钢，镀锌 · 约 2.1 kg ⚠️",
+    "压低重心：看书姿态的防翻余量约 3.5 倍、伸展 2.7 倍 ⚠️。",
     "由上壳 4 根柱子隔泡棉压住。"
  ],
  "C_speaker": [
     "喇叭",
-    "Ø36 · 4Ω 2W ⚠️",
-    "语音和提示音；离灯头的麦克风远，回声小。",
-    "放在底盖的定位圈里，位于底座前部。"
+    "Ø45 · 4Ω 5W 全频 ⚠️",
+    "语音、提示音和放音乐；离灯头的麦克风远，回声小。",
+    "从下面装在音腔底板上，泡棉垫圈密封；功放要选 5 W 档 ⚠️。"
+ ],
+ "P_spk_box": [
+    "音腔盒",
+    "外壳件 · ABS 1.6 mm · 注塑",
+    "底座前部的扇形密闭音腔，净容积约 63 cm³ ⚠️，让小喇叭的低音不发虚。",
+    "边缘贴泡棉，被上壳压在底盖上。"
  ],
  "C_power_board": [
     "电源板",
@@ -307,14 +313,8 @@ const INFO = {
  "C_acrylic_face": [
     "黑玻璃脸",
     "烟灰 PC · 116×66 · 微凸 1.2 mm",
-    "盖住屏幕，熄屏时是一整块黑玻璃。正面没有摄像头。",
+    "盖住屏幕，熄屏时是一整块黑玻璃；亮屏时里面是吉祥物点点。正面没有摄像头。",
     "背胶贴进凹槽，最后装。"
- ],
- "C_eye_amber": [
-    "点点的眼睛",
-    "屏幕显示的画面，不是实体零件",
-    "点点的表情：可以眨眼、变形，也可以换成讲题内容。",
-    "由后面的 3.5 寸屏显示。"
  ],
  "C_display": [
     "3.5 寸屏",
@@ -330,14 +330,14 @@ const INFO = {
  ],
  "C_diffuser": [
     "扩散板",
-    "乳白 PC · 1.5 mm",
-    "把 LED 的点光变成均匀的面光；离 LED 约 11 mm。",
+    "乳白 PC · 1.5 mm · 96×57",
+    "把 LED 的点光变成均匀的面光；发光面约 5 300 mm² ⚠️，离 LED 约 11 mm。",
     "最后卡入，同时盖住螺丝。"
  ],
  "C_led_plate": [
     "LED 铝基板",
-    "铝基板 1.6 · 2700–5000 K 双色温 ⚠️",
-    "阅读光，同时散热。",
+    "铝基板 1.6 · 2700–5000 K 双色温 · 约 8–9 W · 带 NTC ⚠️",
+    "阅读光，同时散热；NTC 测温，过热自动降亮度。",
     "4 颗 M2×4 锁在底板上。"
  ],
  "C_cob_warm": [
@@ -656,12 +656,12 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3r')).json();
+  meta = await (await fetch('m/meta.json?v=3s')).json();
   POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
   const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3r'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3s'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
@@ -680,7 +680,7 @@ const setHead = async k => {
   if (!meta || swapping || k === kind) return;
   swapping = true; status.textContent = '正在换灯头…';
   try {
-    const q = await fetch('m/head_' + k + '.glb?v=3r'); if (!q.ok) throw new Error(q.status);
+    const q = await fetch('m/head_' + k + '.glb?v=3s'); if (!q.ok) throw new Error(q.status);
     const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
     for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
     kind = k; const root = g.scene.children[0];
@@ -703,12 +703,14 @@ const applyPose = () => {
   G.neck.position.set(0, 0, meta.L2 + 40 * e); G.neck.rotation.x = P.j4 * D;
   G.headPivot.position.set(0, meta.head_yback, meta.head_zc + 30 * e); 
   for (const it of items) it.obj.position.set(it.base.x + it.exp[0] * e, it.base.y + it.exp[1] * e, it.base.z + it.exp[2] * e);
+  placeMascot(e);
   scene.updateMatrixWorld(true); const folded = Math.abs(P.j2 + P.j3 + P.j4 + 180) > 60;   // 灯头没朝下时，离桌高度没有意义
   $('#hgt-l').textContent = !folded ? '出光面离桌：' : P.j2 + P.j3 + P.j4 < -270 && P.j3 < -115 ? '收拢后约高 31 × 深 26 cm ⚠️，自动关灯' : P.j2 > 48 && P.j3 < -115 ? '关机前先停到这里：约高 30 × 深 30 cm ⚠️。肩和肘的重力都压向内部限位，断电也不会再往下掉 ⚠️（计算结果，待打样验证）' : '灯头没朝下';
   $('#hgt').textContent = folded ? '' : e > 0.005 ? '—' : (spot.getWorldPosition(new THREE.Vector3()).y / 10).toFixed(1) + ' cm';
 };
 const applyLayers = () => {
   for (const it of items) { const on = $('#l-' + it.layer).checked; it.obj.visible = on; }
+  placeMascot(+$('#exp').value / 100);
 };
 const applyXray = () => {
   const x = $('#xray').checked;
@@ -721,20 +723,30 @@ const applyClip = () => {
 };
 
 // 灯光：COB 发光 + 向下的聚光 + 屏幕上的点点
+// 软糖方盒：黑玻璃后面的 3.5 寸屏显示吉祥物点点（贴在玻璃正面，跟着玻璃一起爆炸）
+const mascot = new THREE.Mesh(new THREE.PlaneGeometry(44 * 298 / 400, 44),
+  new THREE.MeshBasicMaterial({map: new THREE.TextureLoader().load('m/mascot.png?v=3s'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}));
+mascot.rotation.set(-Math.PI / 2, 0, Math.PI, 'ZYX'); mascot.renderOrder = 2;   // 灯头坐标 +z 朝下：画面朝 -y，头朝 -z
+const MASCOT_AT = [0, -124.6, 6];   // 灯头坐标：玻璃正面前 0.1，屏幕中心 z = 6
+const placeMascot = e => {
+  const g = items.find(it => it.frame === 'head' && it.name === 'C_acrylic_face');
+  mascot.visible = kind === 'box' && lampOn && !!g && g.obj.visible;
+  if (g) mascot.position.set(MASCOT_AT[0] + g.exp[0] * e, MASCOT_AT[1] + g.exp[1] * e, MASCOT_AT[2] + g.exp[2] * e);
+};
 let lampOn = true; const spot = new THREE.SpotLight(0xfff1dc, 0, 900, 0.95, 0.65, 1.2);
 const placeLamp = () => {
   const [ly, lz] = meta.heads[kind].light;   // 发光面中心（灯头坐标，+z 朝下）
   spot.position.set(0, ly, lz); spot.target.position.set(0, ly, lz + 400); 
 };
 const setupLamp = () => {
-  placeLamp(); G.head.add(spot, spot.target);
+  placeLamp(); G.head.add(spot, spot.target, mascot);
   applyLamp();
 };
 // 收拢时自动关灯，换到别的姿态再恢复（只恢复自动关掉的）
 let autoOff = false;
 const foldLamp = f => { const c = $('#lamp'); if (f && c.checked) { c.checked = false; autoOff = true; } else if (!f && autoOff) { c.checked = true; autoOff = false; } applyLamp(); };
 const applyLamp = () => {
-  lampOn = $('#lamp').checked; spot.intensity = lampOn ? 1.6 : 0;
+  lampOn = $('#lamp').checked; spot.intensity = lampOn ? 1.6 : 0; placeMascot(+$('#exp').value / 100);
   for (const m of mats) if (m.userData.lit) { m.emissiveIntensity = lampOn ? m.userData.lit : 0; }
   for (const it of items) if (it.name === 'C_diffuser') it.obj.traverse(o => { if (o.isMesh) { o.material.emissive.setHex(lampOn ? 0xfff0d8 : 0); o.material.emissiveIntensity = lampOn ? 0.9 : 0; o.material.userData.e0 = [o.material.emissive.clone(), o.material.emissiveIntensity]; } });
 };
