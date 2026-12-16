@@ -245,7 +245,7 @@ const INFO = {
  "P_lower_body": [
     "下臂主体",
     "外壳件 · PC/ABS 白 · 注塑",
-    "上端装 J3 舵机。上臂和下臂共用一套模具。",
+    "上端装 J3 舵机。上臂和下臂共用一套模具。舵机远端靠定位筋上的压溃筋夹紧，不晃。",
     "+X 侧板用 4 颗 M3×6 锁在 J2 舵盘上。"
  ],
  "P_lower_lid": [
@@ -681,12 +681,12 @@ const reg = (obj, name, frame) => {
 };
 
 const loadAll = async () => {
-  meta = await (await fetch('m/meta.json?v=3x')).json();
+  meta = await (await fetch('m/meta.json?v=3y')).json();
   POSE = meta.heads[kind].poses; Object.assign(T, POSE.reading); Object.assign(P, T); syncUI();
   const loader = new THREE.GLTFLoader();
   const frames = ['base', 'turntable', 'lower', 'upper', 'neck', 'head'], file = fr => fr === 'head' ? 'head_' + kind : fr;
   let done = 0;
-  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3x'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
+  const fetchGlb = async fr => { const q = await fetch('m/' + file(fr) + '.glb?v=3y'); if (!q.ok) throw new Error(fr + ' ' + q.status); return q.arrayBuffer(); };
   await Promise.all(frames.map(fr => fetchGlb(fr).then(buf => new Promise((res, rej) => loader.parse(buf, '', g => {
     const root = g.scene.children[0]; root.rotation.set(0, 0, 0); root.updateMatrix();
     const holder = fr === 'head' ? G.head : G[fr];
@@ -705,7 +705,7 @@ const setHead = async k => {
   if (!meta || swapping || k === kind) return;
   swapping = true; status.textContent = '正在换灯头…';
   try {
-    const q = await fetch('m/head_' + k + '.glb?v=3x'); if (!q.ok) throw new Error(q.status);
+    const q = await fetch('m/head_' + k + '.glb?v=3y'); if (!q.ok) throw new Error(q.status);
     const g = await new Promise(async (a, b) => new THREE.GLTFLoader().parse(await q.arrayBuffer(), '', a, b));
     for (let i = items.length - 1; i >= 0; i--) if (items[i].frame === 'head') { const o = items[i].obj; G.head.remove(o); o.traverse(m => { if (m.isMesh) { mats.delete(m.material); m.material.dispose(); m.geometry.dispose(); } }); items.splice(i, 1); }
     kind = k; const root = g.scene.children[0];
@@ -947,7 +947,7 @@ const poseWarn = () => {
 let warnT = 0;
 
 // ---------------------------------------------------------------- 跳舞：关节 + 屏幕上的点点 + 灯光一起跟节拍
-// 动作都以「听讲」姿态为中心做偏移，每段 8 拍；每拍前 55% 的时间做完动作，后面停住（干脆）。关节转速限制在 240°/s ⚠️
+// 动作都以「听讲」姿态为中心做偏移，每段 8 拍；每拍前 55% 的时间做完动作，后面停住（干脆）。关节转速限制在 180°/s ⚠️（官网空载 270°/s，带载打 2/3 折）
 const MOVES = [
   {name: '点头', beats: [{}, {j4: 20}, {}, {j4: 20}, {}, {j4: 20}, {j4: 8}, {j4: 20}]},
   {name: '左右摇摆', beats: [{j1: -24, j4: 8}, {j1: 24, j4: 8}, {j1: -24, j4: 8}, {j1: 24, j4: 8}, {j1: -24}, {j1: 24}, {j1: -24}, {}]},
@@ -955,7 +955,7 @@ const MOVES = [
   {name: '张望', beats: [{j1: -38, j4: 12}, {j1: -38, j4: 12}, {}, {}, {j1: 38, j4: 12}, {j1: 38, j4: 12}, {}, {}]},
   {name: '鞠躬', beats: [{j2: 8, j3: -12, j4: -26}, {j2: 8, j3: -12, j4: -26}, {}, {}, {j2: 8, j3: -12, j4: -26}, {j2: 8, j3: -12, j4: -26}, {}, {j4: 14}]},
 ];
-const VMAX = 240;
+const VMAX = 180;   // 飞特官网空载 0.222 s/60°（270°/s）；按近额定负载掉到约 2/3 ⚠️
 let dance = null, actx = null, analyser = null, micStream = null;
 const ease = t => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(Math.max(t, 0), 1));
 const offPose = o => { const L = POSE.listen || POSE.reading, p = {}; for (const k of ['j1', 'j2', 'j3', 'j4']) p[k] = clampQ(k, (k === 'j1' ? 0 : L[k]) + (o[k] || 0)); return p; };
